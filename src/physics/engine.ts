@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier2d-compat';
+import { Agent, AgentRole } from '../agents/agent';
 
 export interface Vector2 {
   x: number;
@@ -7,7 +8,7 @@ export interface Vector2 {
 
 export class PhysicsEngine {
   world!: RAPIER.World;
-  agents: Map<string, RAPIER.RigidBody> = new Map();
+  agents: Map<string, Agent> = new Map();
   private initialized = false;
   private lastFrameTime = performance.now();
   private frameCount = 0;
@@ -28,33 +29,46 @@ export class PhysicsEngine {
   private spawnTestAgents(count: number): void {
     const canvasWidth = window.innerWidth || 800;
     const canvasHeight = window.innerHeight || 600;
+    const roles: AgentRole[] = ['explorer', 'builder', 'reviewer', 'coordinator', 'guardian'];
     
     for (let i = 0; i < count; i++) {
       const rigidBodyDesc = RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(
           Math.random() * canvasWidth * 0.8 + canvasWidth * 0.1,
           Math.random() * canvasHeight * 0.8 + canvasHeight * 0.1
-        );
+        )
+        .setLinearDamping(2.0); // Add damping for better control
       
       const rigidBody = this.world.createRigidBody(rigidBodyDesc);
       
       const colliderDesc = RAPIER.ColliderDesc.ball(8.0);
       this.world.createCollider(colliderDesc, rigidBody);
       
+      // Random initial velocity
       const velocity = {
-        x: (Math.random() - 0.5) * 100,
-        y: (Math.random() - 0.5) * 100
+        x: (Math.random() - 0.5) * 50,
+        y: (Math.random() - 0.5) * 50
       };
       rigidBody.setLinvel(velocity, true);
       
+      // Create agent
       const agentId = `agent_${i}`;
-      this.agents.set(agentId, rigidBody);
+      const role = roles[i % roles.length];
+      const agent = new Agent(agentId, `${role}-${i}`, role, rigidBody);
+      
+      this.agents.set(agentId, agent);
     }
   }
 
   update(deltaTime: number): void {
     if (!this.initialized) return;
     
+    // Update agents first (for movement AI)
+    this.agents.forEach(agent => {
+      agent.update(deltaTime);
+    });
+    
+    // Step physics simulation
     this.world.step();
     
     this.applyBoundaryForces(deltaTime);
@@ -68,7 +82,8 @@ export class PhysicsEngine {
     const margin = 50;
     const repulsionStrength = 50;
     
-    this.agents.forEach((body) => {
+    this.agents.forEach((agent) => {
+      const body = agent.body;
       const position = body.translation();
       const velocity = body.linvel();
       
@@ -115,12 +130,43 @@ export class PhysicsEngine {
   getAgentPositions(): Map<string, Vector2> {
     const positions = new Map<string, Vector2>();
     
-    this.agents.forEach((body, id) => {
-      const pos = body.translation();
+    this.agents.forEach((agent, id) => {
+      const pos = agent.body.translation();
       positions.set(id, { x: pos.x, y: pos.y });
     });
     
     return positions;
+  }
+  
+  getAgents(): Map<string, Agent> {
+    return this.agents;
+  }
+  
+  commandAgent(agentId: string, target: Vector2): void {
+    const agent = this.agents.get(agentId);
+    if (agent) {
+      agent.moveTo(target);
+    }
+  }
+  
+  commandAgents(agentIds: string[], target: Vector2): void {
+    // Formation movement - arrange agents around target
+    const count = agentIds.length;
+    const radius = Math.min(50, count * 10);
+    
+    agentIds.forEach((id, index) => {
+      const agent = this.agents.get(id);
+      if (agent) {
+        const angle = (index / count) * Math.PI * 2;
+        const offsetX = Math.cos(angle) * radius;
+        const offsetY = Math.sin(angle) * radius;
+        
+        agent.moveTo({
+          x: target.x + offsetX,
+          y: target.y + offsetY
+        });
+      }
+    });
   }
 
   getFPS(): number {

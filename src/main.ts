@@ -2,12 +2,14 @@ import { PhysicsEngine } from './physics/engine';
 import { UniverseRenderer } from './renderer/universe';
 import { TerritoryMapper } from './territories/mapper';
 import { CameraController } from './camera/controller';
+import { RTSController } from './controls/rts-controller';
 
 class UniverseApplication {
   private physics: PhysicsEngine;
   private renderer: UniverseRenderer;
   private territories: TerritoryMapper;
   private camera: CameraController | null = null;
+  private rtsController: RTSController | null = null;
   private animationId: number = 0;
   private lastTime: number = 0;
   private physicsStartTime: number = 0;
@@ -63,6 +65,35 @@ class UniverseApplication {
       bounds.maxY - bounds.minY
     );
     
+    // Initialize RTS controller
+    this.rtsController = new RTSController(
+      this.renderer.app,
+      this.camera,
+      this.renderer.worldContainer
+    );
+    
+    // Register agents with RTS controller
+    this.physics.getAgents().forEach((agent, id) => {
+      const pos = agent.getPosition();
+      this.rtsController.registerAgent(id, pos);
+    });
+    
+    // Handle RTS commands
+    this.rtsController.onCommand((command) => {
+      if (command.type === 'move') {
+        this.physics.commandAgents(command.agents, command.target);
+      }
+    });
+    
+    // Handle selection changes
+    this.rtsController.onSelection((selected) => {
+      console.log('Selected agents:', selected);
+      // Update agent selection state
+      this.physics.getAgents().forEach((agent, id) => {
+        agent.setSelected(selected.includes(id));
+      });
+    });
+    
     if (loadingElement) {
       loadingElement.style.display = 'none';
     }
@@ -90,11 +121,21 @@ class UniverseApplication {
     
     this.renderStartTime = performance.now();
     const positions = this.physics.getAgentPositions();
-    this.renderer.syncWithPhysics(positions);
+    const agents = this.physics.getAgents();
+    this.renderer.syncWithPhysics(positions, agents);
     
     // Update camera
     if (this.camera) {
       this.camera.update(deltaTime);
+    }
+    
+    // Update RTS controller with agent positions
+    if (this.rtsController) {
+      this.physics.getAgents().forEach((agent, id) => {
+        const pos = agent.getPosition();
+        this.rtsController.updateAgentPosition(id, pos);
+      });
+      this.rtsController.update(deltaTime);
     }
     
     this.renderTime = performance.now() - this.renderStartTime;
@@ -125,9 +166,8 @@ class UniverseApplication {
     `;
     
     hint.innerHTML = `
-      <strong>Controls:</strong> 
-      Scroll to zoom | Shift+Drag to pan | WASD to move | 
-      0 to reset | Home to center
+      <strong>Camera:</strong> Scroll zoom | Shift+Drag pan | WASD move<br>
+      <strong>RTS:</strong> Left-click select | Right-click command | Drag box-select | Ctrl+1-9 groups
     `;
     
     document.body.appendChild(hint);

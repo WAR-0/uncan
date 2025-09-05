@@ -90,12 +90,15 @@ export class UniverseRenderer {
     this.worldContainer.addChild(this.grid);
   }
 
-  createAgentVisual(id: string): AgentVisual {
+  createAgentVisual(id: string, color?: number): AgentVisual {
     const container = new PIXI.Container();
     
-    const agentNumber = parseInt(id.split('_')[1] || '0');
-    const hue = (agentNumber * 36) % 360;
-    const color = this.hslToHex(hue, 100, 50);
+    // Use provided color or generate from ID
+    if (!color) {
+      const agentNumber = parseInt(id.split('_')[1] || '0');
+      const hue = (agentNumber * 36) % 360;
+      color = this.hslToHex(hue, 100, 50);
+    }
     
     const glow = new PIXI.Graphics();
     glow.circle(0, 0, 20);
@@ -130,14 +133,20 @@ export class UniverseRenderer {
     return visual;
   }
 
-  syncWithPhysics(physicsState: Map<string, Vector2>): void {
+  syncWithPhysics(physicsState: Map<string, Vector2>, agentData?: Map<string, any>): void {
     if (!this.initialized) return;
     
     physicsState.forEach((pos, id) => {
       let visual = this.agents.get(id);
       
       if (!visual) {
-        visual = this.createAgentVisual(id);
+        // Get agent color from role if available
+        let color: number | undefined;
+        if (agentData && agentData.has(id)) {
+          const agent = agentData.get(id);
+          color = agent.getRoleColor();
+        }
+        visual = this.createAgentVisual(id, color);
         this.agents.set(id, visual);
         this.worldContainer.addChild(visual.container);
       }
