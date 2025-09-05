@@ -11,9 +11,10 @@ export interface Agent {
 }
 
 export interface Command {
-  type: 'move' | 'attack' | 'patrol' | 'hold';
+  type: 'move' | 'attack' | 'patrol' | 'hold' | 'claim';
   target: Vector2;
   agents: string[];
+  territoryPath?: string;
 }
 
 export class RTSController {

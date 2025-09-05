@@ -1,5 +1,12 @@
 import * as PIXI from 'pixi.js';
 import { Vector2 } from '../physics/engine';
+import { 
+  OrganicAgentVisual, 
+  AtmosphericBackground, 
+  CelShaderFilter,
+  OrganicAgentConfig 
+} from './visual-style';
+import { JellyfishAgent, JellyfishConfig } from './jellyfish-agent';
 
 export interface AgentVisual {
   container: PIXI.Container;
@@ -7,6 +14,9 @@ export interface AgentVisual {
   glow: PIXI.Graphics;
   trail: PIXI.Graphics;
   lastPositions: Vector2[];
+  lastVelocities: Vector2[];
+  organic?: OrganicAgentVisual;
+  jellyfish?: JellyfishAgent;
 }
 
 export class UniverseRenderer {
@@ -15,6 +25,10 @@ export class UniverseRenderer {
   worldContainer!: PIXI.Container;
   agents: Map<string, AgentVisual> = new Map();
   grid!: PIXI.Graphics;
+  atmosphericBg?: AtmosphericBackground;
+  celShader?: CelShaderFilter;
+  useOrganicStyle: boolean = true; // Toggle for new visual style
+  useJellyfishMode: boolean = true; // Toggle for jellyfish mode
   private initialized = false;
 
   async initialize(container: HTMLElement): Promise<void> {
@@ -40,7 +54,23 @@ export class UniverseRenderer {
     this.worldContainer = new PIXI.Container();
     this.viewport.addChild(this.worldContainer);
     
-    this.createSubtleBackground();
+    // Add atmospheric background if using organic style
+    if (this.useOrganicStyle) {
+      this.atmosphericBg = new AtmosphericBackground(
+        this.app.screen.width * 2,
+        this.app.screen.height * 2
+      );
+      this.atmosphericBg.container.position.set(-this.app.screen.width / 2, -this.app.screen.height / 2);
+      this.worldContainer.addChild(this.atmosphericBg.container);
+      
+      // Apply cel shader to world container
+      this.celShader = new CelShaderFilter();
+      // Apply selectively to avoid performance issues
+      // this.worldContainer.filters = [this.celShader];
+    } else {
+      this.createSubtleBackground();
+    }
+    
     this.createGrid();
     
     window.addEventListener('resize', () => this.handleResize());
@@ -100,41 +130,114 @@ export class UniverseRenderer {
       color = this.hslToHex(hue, 100, 50);
     }
     
-    const glow = new PIXI.Graphics();
-    glow.circle(0, 0, 20);
-    glow.fill({ color, alpha: 0.3 });
-    const glowFilter = new PIXI.BlurFilter({ strength: 8 });
-    glow.filters = [glowFilter];
-    container.addChild(glow);
+    let visual: AgentVisual;
     
-    const core = new PIXI.Graphics();
-    core.circle(0, 0, 8);
-    core.fill({ color: this.hslToHex(hue, 100, 70) });
-    core.circle(0, 0, 12);
-    core.fill({ color, alpha: 0.5 });
-    container.addChild(core);
-    
-    const innerCore = new PIXI.Graphics();
-    innerCore.circle(0, 0, 4);
-    innerCore.fill({ color: 0xFFFFFF, alpha: 0.9 });
-    container.addChild(innerCore);
-    
-    const trail = new PIXI.Graphics();
-    container.addChildAt(trail, 0);
-    
-    const visual: AgentVisual = {
-      container,
-      core,
-      glow,
-      trail,
-      lastPositions: []
-    };
+    if (this.useJellyfishMode) {
+      // Create jellyfish visual
+      const config: JellyfishConfig = {
+        baseColor: color,
+        glowColor: this.lightenColor(color),
+        size: 20,
+        tendrilCount: 8,
+        historyLength: 30
+      };
+      
+      const jellyfish = new JellyfishAgent(config);
+      container.addChild(jellyfish.container);
+      
+      // Create minimal graphics for compatibility
+      const core = new PIXI.Graphics();
+      const glow = new PIXI.Graphics();
+      const trail = new PIXI.Graphics();
+      
+      visual = {
+        container,
+        core,
+        glow,
+        trail,
+        lastPositions: [],
+        lastVelocities: [],
+        jellyfish
+      };
+    } else if (this.useOrganicStyle) {
+      // Create organic balloon-like visual
+      const config: OrganicAgentConfig = {
+        baseColor: color,
+        glowColor: this.lightenColor(color),
+        size: 15,
+        complexity: 3 + Math.floor(Math.random() * 3)
+      };
+      
+      const organic = new OrganicAgentVisual(config);
+      container.addChild(organic.container);
+      
+      // Create minimal graphics for compatibility
+      const core = new PIXI.Graphics();
+      const glow = new PIXI.Graphics();
+      const trail = new PIXI.Graphics();
+      
+      visual = {
+        container,
+        core,
+        glow,
+        trail,
+        lastPositions: [],
+        lastVelocities: [],
+        organic
+      };
+    } else {
+      // Original visual style
+      const glow = new PIXI.Graphics();
+      glow.circle(0, 0, 20);
+      glow.fill({ color, alpha: 0.3 });
+      const glowFilter = new PIXI.BlurFilter({ strength: 8 });
+      glow.filters = [glowFilter];
+      container.addChild(glow);
+      
+      const core = new PIXI.Graphics();
+      const agentNumber = parseInt(id.split('_')[1] || '0');
+      const hue = (agentNumber * 36) % 360;
+      core.circle(0, 0, 8);
+      core.fill({ color: this.hslToHex(hue, 100, 70) });
+      core.circle(0, 0, 12);
+      core.fill({ color, alpha: 0.5 });
+      container.addChild(core);
+      
+      const innerCore = new PIXI.Graphics();
+      innerCore.circle(0, 0, 4);
+      innerCore.fill({ color: 0xFFFFFF, alpha: 0.9 });
+      container.addChild(innerCore);
+      
+      const trail = new PIXI.Graphics();
+      container.addChildAt(trail, 0);
+      
+      visual = {
+        container,
+        core,
+        glow,
+        trail,
+        lastPositions: [],
+        lastVelocities: []
+      };
+    }
     
     return visual;
+  }
+  
+  private lightenColor(color: number): number {
+    const r = Math.min(255, ((color >> 16) & 0xFF) + 50);
+    const g = Math.min(255, ((color >> 8) & 0xFF) + 50);
+    const b = Math.min(255, (color & 0xFF) + 50);
+    return (r << 16) | (g << 8) | b;
   }
 
   syncWithPhysics(physicsState: Map<string, Vector2>, agentData?: Map<string, any>): void {
     if (!this.initialized) return;
+    
+    // Update atmospheric background if present
+    if (this.atmosphericBg) {
+      this.atmosphericBg.update(0.016); // Assuming 60fps
+    }
     
     physicsState.forEach((pos, id) => {
       let visual = this.agents.get(id);
@@ -167,11 +270,31 @@ export class UniverseRenderer {
         visual.lastPositions.shift();
       }
       
+      // Calculate velocity for visuals
+      let velocity = { x: 0, y: 0 };
+      if (visual.lastPositions.length > 0) {
+        const lastPos = visual.lastPositions[visual.lastPositions.length - 1];
+        velocity = {
+          x: pos.x - lastPos.x,
+          y: pos.y - lastPos.y
+        };
+      }
+      
       visual.container.position.set(pos.x, pos.y);
       
-      const time = Date.now() / 1000;
-      const pulse = Math.sin(time * 2 + parseInt(id.split('_')[1] || '0')) * 0.1 + 1;
-      visual.core.scale.set(pulse);
+      // Update jellyfish visual if present
+      if (visual.jellyfish) {
+        visual.jellyfish.update(pos, velocity, 0.016); // Assuming 60fps
+      } 
+      // Update organic visual if present
+      else if (visual.organic) {
+        visual.organic.update(0.016, velocity);
+      } else if (!this.useOrganicStyle && !this.useJellyfishMode) {
+        // Original pulse animation
+        const time = Date.now() / 1000;
+        const pulse = Math.sin(time * 2 + parseInt(id.split('_')[1] || '0')) * 0.1 + 1;
+        visual.core.scale.set(pulse);
+      }
     });
     
     const toRemove: string[] = [];

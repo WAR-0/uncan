@@ -10,10 +10,12 @@ export interface AgentState {
   position: Vector2;
   velocity: Vector2;
   target?: Vector2;
+  targetTerritory?: string; // Path of target territory
   health: number;
   energy: number;
   selected: boolean;
-  state: 'idle' | 'moving' | 'working' | 'communicating';
+  state: 'idle' | 'moving' | 'working' | 'communicating' | 'claiming' | 'negotiating';
+  currentLease?: string; // Current lease ID
 }
 
 export class Agent {
@@ -23,7 +25,9 @@ export class Agent {
   public body: RAPIER.RigidBody;
   public selected = false;
   public target?: Vector2;
-  public state: 'idle' | 'moving' | 'working' | 'communicating' = 'idle';
+  public targetTerritory?: string;
+  public currentLease?: string;
+  public state: 'idle' | 'moving' | 'working' | 'communicating' | 'claiming' | 'negotiating' = 'idle';
   
   // Agent properties
   private speed = 150;
@@ -117,11 +121,33 @@ export class Agent {
       position: { x: pos.x, y: pos.y },
       velocity: { x: vel.x, y: vel.y },
       target: this.target,
+      targetTerritory: this.targetTerritory,
       health: this.health,
       energy: this.energy,
       selected: this.selected,
-      state: this.state
+      state: this.state,
+      currentLease: this.currentLease
     };
+  }
+  
+  public setTargetTerritory(territoryPath: string, position: Vector2): void {
+    this.targetTerritory = territoryPath;
+    this.target = position;
+    this.state = 'moving';
+  }
+  
+  public claimTerritory(): void {
+    this.state = 'claiming';
+  }
+  
+  public releaseTerritory(): void {
+    this.targetTerritory = undefined;
+    this.currentLease = undefined;
+    this.state = 'idle';
+  }
+  
+  public enterNegotiation(): void {
+    this.state = 'negotiating';
   }
   
   public getHealth(): number {

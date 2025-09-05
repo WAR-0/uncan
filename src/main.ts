@@ -3,6 +3,7 @@ import { UniverseRenderer } from './renderer/universe';
 import { TerritoryMapper } from './territories/mapper';
 import { CameraController } from './camera/controller';
 import { RTSController } from './controls/rts-controller';
+import { LeaseTestScenario } from './territories/lease-test';
 
 class UniverseApplication {
   private physics: PhysicsEngine;
@@ -10,6 +11,7 @@ class UniverseApplication {
   private territories: TerritoryMapper;
   private camera: CameraController | null = null;
   private rtsController: RTSController | null = null;
+  private leaseTest: LeaseTestScenario | null = null;
   private animationId: number = 0;
   private lastTime: number = 0;
   private physicsStartTime: number = 0;
@@ -50,6 +52,12 @@ class UniverseApplication {
     await this.territories.initialize();
     this.territories.renderTerritories(this.renderer.worldContainer);
     
+    // Connect physics engine with territory mapper
+    this.physics.setTerritoryMapper(this.territories);
+    
+    // Add lease manager visuals to the world
+    this.renderer.worldContainer.addChild(this.physics.leaseManager.getContainer());
+    
     // Initialize camera controller
     this.camera = new CameraController(this.renderer.viewport, this.renderer.app);
     
@@ -81,7 +89,22 @@ class UniverseApplication {
     // Handle RTS commands
     this.rtsController.onCommand((command) => {
       if (command.type === 'move') {
-        this.physics.commandAgents(command.agents, command.target);
+        // Check if target is on a territory
+        const territory = this.territories.getTerritoryAt(command.target.x, command.target.y);
+        if (territory && territory.type === 'file') {
+          // Command agents to claim the territory
+          command.agents.forEach(agentId => {
+            const agent = this.physics.agents.get(agentId);
+            if (agent) {
+              const centerX = territory.x + territory.width / 2;
+              const centerY = territory.y + territory.height / 2;
+              agent.setTargetTerritory(territory.path, { x: centerX, y: centerY });
+            }
+          });
+        } else {
+          // Normal movement
+          this.physics.commandAgents(command.agents, command.target);
+        }
       }
     });
     
@@ -92,6 +115,54 @@ class UniverseApplication {
       this.physics.getAgents().forEach((agent, id) => {
         agent.setSelected(selected.includes(id));
       });
+    });
+    
+    // Initialize lease test scenarios
+    this.leaseTest = new LeaseTestScenario(this.physics, this.territories);
+    
+    // Add keyboard shortcuts for test scenarios and visual style toggle
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'l' && e.ctrlKey) {
+        console.log('Triggering Lease Competition Scenario');
+        this.leaseTest?.startCompetitionScenario();
+      } else if (e.key === 'p' && e.ctrlKey) {
+        console.log('Triggering Lease Patrol Scenario');
+        this.leaseTest?.startPatrolScenario();
+      } else if (e.key === 'v' && e.ctrlKey) {
+        // Toggle visual style
+        this.renderer.useOrganicStyle = !this.renderer.useOrganicStyle;
+        this.territories.useOrganicStyle = this.renderer.useOrganicStyle;
+        console.log(`Switched to ${this.renderer.useOrganicStyle ? 'Organic' : 'Original'} visual style`);
+        
+        // Recreate all visuals with new style
+        this.renderer.agents.forEach((visual, id) => {
+          this.renderer.worldContainer.removeChild(visual.container);
+        });
+        this.renderer.agents.clear();
+        
+        // Recreate territory visuals
+        this.territories.container.removeChildren();
+        this.territories.renderTerritories(this.renderer.worldContainer);
+        
+        // Show notification
+        this.showStyleChangeNotification(this.renderer.useOrganicStyle);
+      } else if (e.key === 'j' && e.ctrlKey) {
+        // Toggle jellyfish mode
+        this.renderer.useJellyfishMode = !this.renderer.useJellyfishMode;
+        console.log(`Switched to ${this.renderer.useJellyfishMode ? 'Jellyfish' : 'Standard'} agent mode`);
+        
+        // Recreate all agent visuals
+        this.renderer.agents.forEach((visual, id) => {
+          if (visual.jellyfish) {
+            visual.jellyfish.dispose();
+          }
+          this.renderer.worldContainer.removeChild(visual.container);
+        });
+        this.renderer.agents.clear();
+        
+        // Show notification
+        this.showJellyfishModeNotification(this.renderer.useJellyfishMode);
+      }
     });
     
     if (loadingElement) {
@@ -145,6 +216,112 @@ class UniverseApplication {
     this.animationId = requestAnimationFrame(this.gameLoop);
   };
   
+  private showJellyfishModeNotification(isJellyfish: boolean): void {
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      color: ${isJellyfish ? '#7DBCDA' : '#00ff00'};
+      padding: 20px 30px;
+      border-radius: 12px;
+      border: 2px solid ${isJellyfish ? '#7DBCDA' : '#00ff00'};
+      font-family: 'SF Mono', Monaco, monospace;
+      font-size: 18px;
+      font-weight: bold;
+      z-index: 10000;
+      animation: styleChangeAnim 1s ease-out;
+    `;
+    
+    notification.textContent = `${isJellyfish ? '🪼 Jellyfish' : '⚪ Standard'} Agent Mode`;
+    
+    // Add animation
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes styleChangeAnim {
+        0% { 
+          opacity: 0; 
+          transform: translate(-50%, -50%) scale(0.8);
+        }
+        50% { 
+          opacity: 1; 
+          transform: translate(-50%, -50%) scale(1.1);
+        }
+        100% { 
+          opacity: 1; 
+          transform: translate(-50%, -50%) scale(1);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+    
+    document.body.appendChild(notification);
+    
+    // Remove after animation
+    setTimeout(() => {
+      notification.style.animation = 'styleChangeAnim 0.5s ease-out reverse';
+      setTimeout(() => {
+        notification.remove();
+        style.remove();
+      }, 500);
+    }, 1500);
+  }
+  
+  private showStyleChangeNotification(isOrganic: boolean): void {
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      color: ${isOrganic ? '#E6C07B' : '#00ff00'};
+      padding: 20px 30px;
+      border-radius: 12px;
+      border: 2px solid ${isOrganic ? '#E6C07B' : '#00ff00'};
+      font-family: 'SF Mono', Monaco, monospace;
+      font-size: 18px;
+      font-weight: bold;
+      z-index: 10000;
+      animation: styleChangeAnim 1s ease-out;
+    `;
+    
+    notification.textContent = `${isOrganic ? '🎨 Organic' : '⚡ Original'} Visual Style`;
+    
+    // Add animation
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes styleChangeAnim {
+        0% { 
+          opacity: 0; 
+          transform: translate(-50%, -50%) scale(0.8);
+        }
+        50% { 
+          opacity: 1; 
+          transform: translate(-50%, -50%) scale(1.1);
+        }
+        100% { 
+          opacity: 1; 
+          transform: translate(-50%, -50%) scale(1);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+    
+    document.body.appendChild(notification);
+    
+    // Remove after animation
+    setTimeout(() => {
+      notification.style.animation = 'styleChangeAnim 0.5s ease-out reverse';
+      setTimeout(() => {
+        notification.remove();
+        style.remove();
+      }, 500);
+    }, 1500);
+  }
+  
   private showControlsHint(): void {
     const hint = document.createElement('div');
     hint.id = 'controls-hint';
@@ -167,7 +344,9 @@ class UniverseApplication {
     
     hint.innerHTML = `
       <strong>Camera:</strong> Scroll zoom | Shift+Drag pan | WASD move<br>
-      <strong>RTS:</strong> Left-click select | Right-click command | Drag box-select | Ctrl+1-9 groups
+      <strong>RTS:</strong> Left-click select | Right-click command | Drag box-select | Ctrl+1-9 groups<br>
+      <strong>Lease:</strong> Right-click file to claim | Ctrl+L competition | Ctrl+P patrol<br>
+      <strong>Visual:</strong> Ctrl+V style | Ctrl+J jellyfish mode
     `;
     
     document.body.appendChild(hint);
@@ -206,6 +385,28 @@ class UniverseApplication {
     }
     if (renderTimeElement) {
       renderTimeElement.textContent = this.renderTime.toFixed(2);
+    }
+    
+    // Update lease statistics
+    const leaseStats = this.physics.leaseManager.getStats();
+    let leaseElement = document.getElementById('leaseStats');
+    if (!leaseElement) {
+      // Create lease stats element
+      const metricsElement = document.getElementById('metrics');
+      if (metricsElement) {
+        leaseElement = document.createElement('div');
+        leaseElement.id = 'leaseStats';
+        leaseElement.style.cssText = 'margin-top: 10px; padding-top: 10px; border-top: 1px solid #333;';
+        metricsElement.appendChild(leaseElement);
+      }
+    }
+    
+    if (leaseElement) {
+      leaseElement.innerHTML = `
+        <div>Leases: ${leaseStats.activeLeases}</div>
+        <div>Conflicts: ${leaseStats.conflicts}</div>
+        <div>Territories: ${leaseStats.leasedTerritories}</div>
+      `;
     }
   }
 

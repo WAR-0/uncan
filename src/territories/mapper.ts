@@ -1,5 +1,6 @@
 import * as PIXI from 'pixi.js';
 import { testFilesystem, type FileNode } from './test-data';
+import { TerritoryGradientStyle } from '../renderer/visual-style';
 
 export interface Territory {
   id: string;
@@ -21,6 +22,7 @@ export class TerritoryMapper {
   territories: Map<string, Territory> = new Map();
   rootTerritory: Territory | null = null;
   container: PIXI.Container;
+  useOrganicStyle: boolean = true; // Match renderer style
   
   // Default color scheme
   private colors = {
@@ -32,6 +34,18 @@ export class TerritoryMapper {
     markdown: 0x666666,
     yaml: 0xFF6B6B,
     default: 0x888888
+  };
+  
+  // Organic style color scheme (more muted, organic)
+  private organicColors = {
+    directory: 0x4A6FA5,
+    typescript: 0x5E8CC7,
+    javascript: 0xE6C07B,
+    react: 0x7DBCDA,
+    json: 0x98C379,
+    markdown: 0x9A9A9A,
+    yaml: 0xE06C75,
+    default: 0xABB2BF
   };
   
   constructor() {
@@ -174,35 +188,58 @@ export class TerritoryMapper {
   }
   
   private getColorForFile(filename: string, type: 'file' | 'directory'): number {
+    const colorScheme = this.useOrganicStyle ? this.organicColors : this.colors;
+    
     if (type === 'directory') {
-      return this.colors.directory;
+      return colorScheme.directory;
     }
     
     const ext = filename.split('.').pop()?.toLowerCase();
     
     switch (ext) {
-      case 'ts': return this.colors.typescript;
-      case 'tsx': return this.colors.react;
-      case 'js': return this.colors.javascript;
-      case 'jsx': return this.colors.react;
-      case 'json': return this.colors.json;
-      case 'md': return this.colors.markdown;
+      case 'ts': return colorScheme.typescript;
+      case 'tsx': return colorScheme.react;
+      case 'js': return colorScheme.javascript;
+      case 'jsx': return colorScheme.react;
+      case 'json': return colorScheme.json;
+      case 'md': return colorScheme.markdown;
       case 'yml':
-      case 'yaml': return this.colors.yaml;
-      default: return this.colors.default;
+      case 'yaml': return colorScheme.yaml;
+      default: return colorScheme.default;
     }
   }
   
   createTerritoryVisual(territory: Territory): PIXI.Graphics {
     const g = new PIXI.Graphics();
     
-    // Draw border
-    g.rect(0, 0, territory.width, territory.height);
-    g.stroke({ width: territory.depth === 0 ? 3 : 1, color: territory.color, alpha: 0.6 });
-    
-    // Draw fill
-    g.rect(0, 0, territory.width, territory.height);
-    g.fill({ color: territory.color, alpha: territory.type === 'directory' ? 0.05 : 0.1 });
+    if (this.useOrganicStyle) {
+      // Use gradient fills and sketchy borders for organic style
+      const lighterColor = this.lightenColor(territory.color);
+      TerritoryGradientStyle.createGradientFill(
+        g,
+        { x: 0, y: 0, width: territory.width, height: territory.height },
+        territory.color,
+        lighterColor,
+        territory.type === 'directory' ? 0.15 : 0.25
+      );
+      
+      // Add sketchy border
+      TerritoryGradientStyle.createSketchyBorder(
+        g,
+        { x: 0, y: 0, width: territory.width, height: territory.height },
+        territory.color,
+        territory.depth === 0 ? 3 : 1.5
+      );
+    } else {
+      // Original style
+      // Draw border
+      g.rect(0, 0, territory.width, territory.height);
+      g.stroke({ width: territory.depth === 0 ? 3 : 1, color: territory.color, alpha: 0.6 });
+      
+      // Draw fill
+      g.rect(0, 0, territory.width, territory.height);
+      g.fill({ color: territory.color, alpha: territory.type === 'directory' ? 0.05 : 0.1 });
+    }
     
     // Add label for larger territories
     if (territory.width > 50 && territory.height > 30) {
@@ -333,5 +370,12 @@ export class TerritoryMapper {
   
   private generateId(): string {
     return Math.random().toString(36).substring(2, 9);
+  }
+  
+  private lightenColor(color: number): number {
+    const r = Math.min(255, ((color >> 16) & 0xFF) + 40);
+    const g = Math.min(255, ((color >> 8) & 0xFF) + 40);
+    const b = Math.min(255, (color & 0xFF) + 40);
+    return (r << 16) | (g << 8) | b;
   }
 }

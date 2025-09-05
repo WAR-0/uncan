@@ -1,5 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat';
 import { Agent, AgentRole } from '../agents/agent';
+import { LeaseManager } from '../territories/lease-manager';
+import { TerritoryMapper } from '../territories/mapper';
 
 export interface Vector2 {
   x: number;
@@ -9,10 +11,16 @@ export interface Vector2 {
 export class PhysicsEngine {
   world!: RAPIER.World;
   agents: Map<string, Agent> = new Map();
+  leaseManager: LeaseManager;
+  territoryMapper?: TerritoryMapper;
   private initialized = false;
   private lastFrameTime = performance.now();
   private frameCount = 0;
   private fps = 60;
+
+  constructor() {
+    this.leaseManager = new LeaseManager();
+  }
 
   async initialize(): Promise<void> {
     await RAPIER.init();
@@ -66,7 +74,13 @@ export class PhysicsEngine {
     // Update agents first (for movement AI)
     this.agents.forEach(agent => {
       agent.update(deltaTime);
+      
+      // Handle territory claiming
+      this.handleTerritoryInteraction(agent);
     });
+    
+    // Update lease visuals
+    this.leaseManager.updateVisuals(deltaTime);
     
     // Step physics simulation
     this.world.step();
@@ -74,6 +88,50 @@ export class PhysicsEngine {
     this.applyBoundaryForces(deltaTime);
     
     this.updateMetrics();
+  }
+  
+  private handleTerritoryInteraction(agent: Agent): void {
+    if (!this.territoryMapper) return;
+    
+    // Check if agent has reached target territory
+    if (agent.targetTerritory && agent.state === 'idle') {
+      const territory = this.territoryMapper.territories.get(agent.targetTerritory);
+      if (territory) {
+        const pos = agent.getPosition();
+        const inTerritory = 
+          pos.x >= territory.x && 
+          pos.x <= territory.x + territory.width &&
+          pos.y >= territory.y && 
+          pos.y <= territory.y + territory.height;
+        
+        if (inTerritory && !agent.currentLease) {
+          // Try to claim the territory
+          const lease = this.leaseManager.requestLease(agent, territory);
+          if (lease) {
+            agent.currentLease = lease.id;
+            agent.claimTerritory();
+            
+            // Create visual for the lease
+            this.leaseManager.createLeaseVisual(territory, lease, agent.getRoleColor());
+          } else {
+            // Territory is occupied, enter negotiation
+            agent.enterNegotiation();
+          }
+        }
+      }
+    }
+    
+    // Handle lease expiration
+    if (agent.currentLease) {
+      const leases = this.leaseManager.getAgentLeases(agent.id);
+      if (leases.length === 0) {
+        agent.releaseTerritory();
+      }
+    }
+  }
+  
+  setTerritoryMapper(mapper: TerritoryMapper): void {
+    this.territoryMapper = mapper;
   }
 
   private applyBoundaryForces(deltaTime: number): void {
