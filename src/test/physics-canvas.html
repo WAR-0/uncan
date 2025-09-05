@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Physics Test Harness</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; }
+        canvas { display: block; }
+        #metrics {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="metrics">
+        FPS: <span id="fps">0</span><br>
+        Agents: <span id="agents">0</span>
+    </div>
+    <script src="physics-canvas.js"></script>
+</body>
+</html>

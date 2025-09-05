@@ -1,0 +1,337 @@
+import * as PIXI from 'pixi.js';
+import { testFilesystem, type FileNode } from './test-data';
+
+export interface Territory {
+  id: string;
+  path: string;
+  name: string;
+  type: 'file' | 'directory';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  depth: number;
+  color: number;
+  parent?: Territory;
+  children: Territory[];
+  visual?: PIXI.Graphics;
+}
+
+export class TerritoryMapper {
+  territories: Map<string, Territory> = new Map();
+  rootTerritory: Territory | null = null;
+  container: PIXI.Container;
+  
+  // Default color scheme
+  private colors = {
+    directory: 0x0088FF,
+    typescript: 0x3178C6,
+    javascript: 0xF7DF1E,
+    react: 0x61DAFB,
+    json: 0x00C853,
+    markdown: 0x666666,
+    yaml: 0xFF6B6B,
+    default: 0x888888
+  };
+  
+  constructor() {
+    this.container = new PIXI.Container();
+  }
+  
+  async initialize(): Promise<void> {
+    console.log('Mapping territories from test data...');
+    this.generateSpatialLayout(testFilesystem);
+    console.log('Territories mapped:', this.territories.size);
+  }
+  
+  private generateSpatialLayout(root: FileNode): void {
+    const screenWidth = window.innerWidth || 1600;
+    const screenHeight = window.innerHeight || 900;
+    
+    const padding = 100;
+    const bounds = {
+      x: padding,
+      y: padding,
+      width: screenWidth - padding * 2,
+      height: screenHeight - padding * 2
+    };
+    
+    this.rootTerritory = this.layoutNode(root, bounds, 0, null);
+  }
+  
+  private layoutNode(
+    node: FileNode,
+    bounds: { x: number; y: number; width: number; height: number },
+    depth: number,
+    parent: Territory | null
+  ): Territory {
+    const territory: Territory = {
+      id: this.generateId(),
+      path: node.path,
+      name: node.name,
+      type: node.type,
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      depth,
+      color: this.getColorForFile(node.name, node.type),
+      parent: parent || undefined,
+      children: []
+    };
+    
+    this.territories.set(territory.path, territory);
+    
+    if (node.children && node.children.length > 0) {
+      const childTerritories = this.layoutChildren(node.children, bounds, depth + 1, territory);
+      territory.children = childTerritories;
+    }
+    
+    return territory;
+  }
+  
+  private layoutChildren(
+    children: FileNode[],
+    parentBounds: { x: number; y: number; width: number; height: number },
+    depth: number,
+    parent: Territory
+  ): Territory[] {
+    const result: Territory[] = [];
+    const padding = 10;
+    
+    if (children.length === 0) return result;
+    
+    // Treemap layout algorithm (simplified)
+    const totalSize = children.reduce((sum, child) => sum + (child.size || 1000), 0);
+    let currentX = parentBounds.x + padding;
+    let currentY = parentBounds.y + padding;
+    const availableWidth = parentBounds.width - padding * 2;
+    const availableHeight = parentBounds.height - padding * 2;
+    
+    // Layout in rows
+    let rowHeight = availableHeight;
+    let rowWidth = 0;
+    let rowChildren: FileNode[] = [];
+    
+    children.forEach(child => {
+      const childSize = child.size || 1000;
+      const childRatio = childSize / totalSize;
+      const childWidth = availableWidth * childRatio;
+      
+      if (rowWidth + childWidth > availableWidth && rowChildren.length > 0) {
+        // Layout current row
+        this.layoutRow(rowChildren, currentX - rowWidth, currentY, rowWidth, rowHeight, depth, parent, result);
+        
+        // Start new row
+        currentY += rowHeight + padding;
+        rowHeight = availableHeight - (currentY - parentBounds.y - padding);
+        rowWidth = 0;
+        rowChildren = [];
+      }
+      
+      rowWidth += childWidth;
+      rowChildren.push(child);
+      currentX += childWidth;
+    });
+    
+    // Layout remaining children
+    if (rowChildren.length > 0) {
+      this.layoutRow(rowChildren, currentX - rowWidth, currentY, rowWidth, rowHeight, depth, parent, result);
+    }
+    
+    return result;
+  }
+  
+  private layoutRow(
+    children: FileNode[],
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    depth: number,
+    parent: Territory,
+    result: Territory[]
+  ): void {
+    let currentX = x;
+    const totalSize = children.reduce((sum, child) => sum + (child.size || 1000), 0);
+    
+    children.forEach(child => {
+      const childSize = child.size || 1000;
+      const childWidth = (childSize / totalSize) * width;
+      
+      const childBounds = {
+        x: currentX,
+        y: y,
+        width: childWidth - 2,
+        height: height - 2
+      };
+      
+      const childTerritory = this.layoutNode(child, childBounds, depth, parent);
+      result.push(childTerritory);
+      
+      currentX += childWidth;
+    });
+  }
+  
+  private getColorForFile(filename: string, type: 'file' | 'directory'): number {
+    if (type === 'directory') {
+      return this.colors.directory;
+    }
+    
+    const ext = filename.split('.').pop()?.toLowerCase();
+    
+    switch (ext) {
+      case 'ts': return this.colors.typescript;
+      case 'tsx': return this.colors.react;
+      case 'js': return this.colors.javascript;
+      case 'jsx': return this.colors.react;
+      case 'json': return this.colors.json;
+      case 'md': return this.colors.markdown;
+      case 'yml':
+      case 'yaml': return this.colors.yaml;
+      default: return this.colors.default;
+    }
+  }
+  
+  createTerritoryVisual(territory: Territory): PIXI.Graphics {
+    const g = new PIXI.Graphics();
+    
+    // Draw border
+    g.rect(0, 0, territory.width, territory.height);
+    g.stroke({ width: territory.depth === 0 ? 3 : 1, color: territory.color, alpha: 0.6 });
+    
+    // Draw fill
+    g.rect(0, 0, territory.width, territory.height);
+    g.fill({ color: territory.color, alpha: territory.type === 'directory' ? 0.05 : 0.1 });
+    
+    // Add label for larger territories
+    if (territory.width > 50 && territory.height > 30) {
+      const fontSize = Math.min(14, Math.max(8, territory.width / 10));
+      const label = new PIXI.Text({
+        text: territory.name,
+        style: {
+          fontSize,
+          fill: territory.color,
+          fontFamily: 'Arial',
+          fontWeight: territory.type === 'directory' ? 'bold' : 'normal'
+        }
+      });
+      
+      label.x = 5;
+      label.y = 5;
+      
+      // Truncate label if too wide
+      if (label.width > territory.width - 10) {
+        const maxChars = Math.floor((territory.width - 10) / (fontSize * 0.6));
+        label.text = territory.name.substring(0, maxChars) + '...';
+      }
+      
+      g.addChild(label);
+    }
+    
+    g.position.set(territory.x, territory.y);
+    
+    // Make interactive
+    g.eventMode = 'static';
+    g.cursor = 'pointer';
+    
+    // Add hover effect
+    g.on('pointerover', () => {
+      g.tint = 0xFFFFFF;
+      g.alpha = 1.2;
+    });
+    
+    g.on('pointerout', () => {
+      g.tint = 0xFFFFFF;
+      g.alpha = 1;
+    });
+    
+    territory.visual = g;
+    return g;
+  }
+  
+  renderTerritories(worldContainer: PIXI.Container): void {
+    // Render from root to leaves (parent directories first)
+    const renderTerritory = (territory: Territory) => {
+      const visual = this.createTerritoryVisual(territory);
+      this.container.addChild(visual);
+      
+      // Render children
+      territory.children.forEach(child => renderTerritory(child));
+    };
+    
+    if (this.rootTerritory) {
+      renderTerritory(this.rootTerritory);
+    }
+    
+    worldContainer.addChild(this.container);
+  }
+  
+  getBounds(): { minX: number; maxX: number; minY: number; maxY: number } {
+    if (!this.rootTerritory) {
+      return { minX: -1000, maxX: 1000, minY: -1000, maxY: 1000 };
+    }
+    
+    return {
+      minX: this.rootTerritory.x - 100,
+      maxX: this.rootTerritory.x + this.rootTerritory.width + 100,
+      minY: this.rootTerritory.y - 100,
+      maxY: this.rootTerritory.y + this.rootTerritory.height + 100
+    };
+  }
+  
+  getTerritoryAt(x: number, y: number): Territory | null {
+    for (const [, territory] of this.territories) {
+      if (
+        x >= territory.x &&
+        x <= territory.x + territory.width &&
+        y >= territory.y &&
+        y <= territory.y + territory.height
+      ) {
+        // Return the deepest territory at this position
+        let deepest = territory;
+        for (const child of territory.children) {
+          const childResult = this.getTerritoryAtRecursive(child, x, y);
+          if (childResult) deepest = childResult;
+        }
+        return deepest;
+      }
+    }
+    return null;
+  }
+  
+  private getTerritoryAtRecursive(territory: Territory, x: number, y: number): Territory | null {
+    if (
+      x >= territory.x &&
+      x <= territory.x + territory.width &&
+      y >= territory.y &&
+      y <= territory.y + territory.height
+    ) {
+      let deepest = territory;
+      for (const child of territory.children) {
+        const childResult = this.getTerritoryAtRecursive(child, x, y);
+        if (childResult) deepest = childResult;
+      }
+      return deepest;
+    }
+    return null;
+  }
+  
+  highlightTerritory(territory: Territory): void {
+    if (territory.visual) {
+      territory.visual.tint = 0xFFFF00;
+      territory.visual.alpha = 1.5;
+    }
+  }
+  
+  unhighlightTerritory(territory: Territory): void {
+    if (territory.visual) {
+      territory.visual.tint = 0xFFFFFF;
+      territory.visual.alpha = 1;
+    }
+  }
+  
+  private generateId(): string {
+    return Math.random().toString(36).substring(2, 9);
+  }
+}

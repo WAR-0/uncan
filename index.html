@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uncan.AI V7 - Visual Development Universe</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #000;
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        #app {
+            width: 100vw;
+            height: 100vh;
+        }
+        #loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #00ffff;
+            font-size: 24px;
+            text-align: center;
+        }
+        #metrics {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            color: #00ff00;
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #00ff00;
+            pointer-events: none;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">Initializing Universe...</div>
+    <div id="app"></div>
+    <div id="metrics" style="display: none;">
+        FPS: <span id="fps">60</span><br>
+        Agents: <span id="agentCount">0</span><br>
+        Physics: <span id="physicsTime">0</span>ms<br>
+        Render: <span id="renderTime">0</span>ms
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+# Uncan.AI V7 Configuration
+# This file configures the workspace and territories for the visual development environment
+
+version: "7.0.0"
+name: "Uncan Development Universe"
+
+# Workspace configuration - which folder to visualize as the universe
+workspace:
+  # Path to the root directory to map as territories
+  # Can be absolute or relative to project root
+  root: "./sandbox"
+  
+  # File patterns to include/exclude
+  include:
+    - "**/*.ts"
+    - "**/*.tsx"
+    - "**/*.js"
+    - "**/*.jsx"
+    - "**/*.json"
+    - "**/*.md"
+    - "**/*.yaml"
+    - "**/*.yml"
+    - "**/*.css"
+    - "**/*.html"
+  
+  exclude:
+    - "node_modules/**"
+    - ".git/**"
+    - "dist/**"
+    - "build/**"
+    - "*.log"
+    - ".DS_Store"
+
+# Territory mapping configuration
+territories:
+  # Layout algorithm for spatial arrangement
+  layout: "treemap"  # Options: treemap, force-directed, grid
+  
+  # Visual sizing based on
+  sizing: "lines"  # Options: lines, size, complexity
+  
+  # Maximum depth to visualize
+  maxDepth: 5
+  
+  # Colors for different file types
+  colors:
+    directory: 0x0088FF
+    typescript: 0x3178C6
+    javascript: 0xF7DF1E
+    react: 0x61DAFB
+    json: 0x00C853
+    markdown: 0x000000
+    config: 0xFF6B6B
+    default: 0x888888
+
+# Agent configuration
+agents:
+  # Initial agent spawn settings
+  spawn:
+    count: 5
+    roles:
+      - explorer: 2
+      - builder: 1
+      - reviewer: 1
+      - coordinator: 1
+  
+  # Agent behavior parameters
+  behavior:
+    speed: 100
+    acceleration: 10
+    visionRange: 200
+    communicationRange: 150
+    
+# Physics configuration
+physics:
+  # Rapier2D settings
+  gravity: { x: 0, y: 0 }
+  timestep: 0.016  # 60 FPS
+  
+  # Boundary behavior
+  boundaries:
+    type: "soft"  # soft boundaries with repulsion
+    margin: 50
+    strength: 50
+
+# Rendering configuration
+renderer:
+  # PixiJS settings
+  antialias: true
+  backgroundColor: 0x0a0a0a
+  
+  # Performance settings
+  maxAgents: 500
+  targetFPS: 60
+  
+  # Visual effects
+  effects:
+    trails: true
+    glow: true
+    particles: true
+
+# Lease system configuration
+leases:
+  # Default lease duration in milliseconds
+  defaultDuration: 30000
+  
+  # Maximum concurrent leases per agent
+  maxPerAgent: 3
+  
+  # Visual indicators
+  showBoundaries: true
+  conflictAnimation: true
+
+# Communication configuration
+communication:
+  # Message visualization
+  showBeams: true
+  beamSpeed: 500
+  beamColor: 0x00FFFF
+  
+  # Negotiation settings
+  negotiationTimeout: 5000
+  visualNegotiation: true
+
+# UI Configuration
+interface:
+  # RTS control settings
+  controls:
+    leftClick: "select"
+    rightClick: "command"
+    dragSelect: true
+    multiSelect: true
+    
+  # Keyboard shortcuts
+  hotkeys:
+    selectAll: "Ctrl+A"
+    delete: "Delete"
+    stop: "S"
+    patrol: "P"
+    
+  # HUD elements
+  hud:
+    showMetrics: true
+    showMinimap: true
+    showAgentList: true
+    showTaskQueue: true
+
+# LLM Integration (when ready)
+ai:
+  # API endpoints
+  providers:
+    - type: "openai"
+      enabled: false
+      model: "gpt-4"
+    - type: "anthropic"
+      enabled: false
+      model: "claude-3-5-sonnet-latest"
+  
+  # Agent decision making
+  decisionInterval: 1000
+  maxTokens: 500
+  temperature: 0.7
+
+# Development settings
+development:
+  # Debug options
+  debug: false
+  logLevel: "info"
+  
+  # Performance monitoring
+  showFPS: true
+  showPhysicsTime: true
+  showRenderTime: true
+  
+  # Test mode
+  testMode: true  # Use sandbox instead of real filesystem
