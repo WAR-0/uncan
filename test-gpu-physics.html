@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGPU Physics Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #00ff00;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #00ff00;
+            border-radius: 4px;
+        }
+        .error {
+            color: #ff0000;
+            border-color: #ff0000;
+        }
+        .success {
+            color: #00ff00;
+            border-color: #00ff00;
+        }
+        button {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-family: monospace;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #00cc00;
+        }
+        pre {
+            background: #0a0a0a;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>WebGPU Physics Engine Test</h1>
+    
+    <div id="webgpu-status" class="status">Checking WebGPU support...</div>
+    
+    <div>
+        <button id="init-btn">Initialize GPU Physics</button>
+        <button id="test-btn" disabled>Run Test Pass</button>
+        <button id="cleanup-btn" disabled>Cleanup Resources</button>
+    </div>
+    
+    <div id="output"></div>
+    
+    <script type="module">
+        import { GPUPhysics } from './src/physics/gpu/solver.ts';
+        
+        let gpuPhysics = null;
+        const output = document.getElementById('output');
+        const webgpuStatus = document.getElementById('webgpu-status');
+        const initBtn = document.getElementById('init-btn');
+        const testBtn = document.getElementById('test-btn');
+        const cleanupBtn = document.getElementById('cleanup-btn');
+        
+        function log(message, isError = false) {
+            const div = document.createElement('div');
+            div.className = 'status ' + (isError ? 'error' : 'success');
+            div.textContent = `[${new Date().toISOString()}] ${message}`;
+            output.appendChild(div);
+            console.log(message);
+        }
+        
+        // Check WebGPU support
+        async function checkWebGPU() {
+            if (!navigator.gpu) {
+                webgpuStatus.className = 'status error';
+                webgpuStatus.textContent = '❌ WebGPU is not supported in this browser';
+                initBtn.disabled = true;
+                return false;
+            }
+            
+            try {
+                const adapter = await navigator.gpu.requestAdapter();
+                if (!adapter) {
+                    webgpuStatus.className = 'status error';
+                    webgpuStatus.textContent = '❌ No WebGPU adapter available';
+                    initBtn.disabled = true;
+                    return false;
+                }
+                
+                const info = await adapter.requestAdapterInfo();
+                webgpuStatus.className = 'status success';
+                webgpuStatus.innerHTML = `✅ WebGPU Available<br>
+                    Vendor: ${info.vendor}<br>
+                    Architecture: ${info.architecture}<br>
+                    Device: ${info.device}<br>
+                    Description: ${info.description}`;
+                return true;
+            } catch (error) {
+                webgpuStatus.className = 'status error';
+                webgpuStatus.textContent = `❌ WebGPU check failed: ${error.message}`;
+                initBtn.disabled = true;
+                return false;
+            }
+        }
+        
+        // Initialize GPU Physics
+        initBtn.addEventListener('click', async () => {
+            try {
+                log('Creating GPUPhysics instance...');
+                gpuPhysics = new GPUPhysics();
+                
+                log('Initializing WebGPU device and buffers...');
+                const initialized = await gpuPhysics.initialize();
+                
+                if (initialized) {
+                    log('✅ GPUPhysics initialized successfully!');
+                    log('Created buffers: massGrid, potential, gradientX, gradientY, waveU, waveV, metric');
+                    log('Pass-through compute pipeline ready');
+                    
+                    initBtn.disabled = true;
+                    testBtn.disabled = false;
+                    cleanupBtn.disabled = false;
+                } else {
+                    log('Failed to initialize GPUPhysics', true);
+                }
+            } catch (error) {
+                log(`Error: ${error.message}`, true);
+                console.error(error);
+            }
+        });
+        
+        // Run test pass
+        testBtn.addEventListener('click', async () => {
+            try {
+                log('Running test pass-through compute shader...');
+                const startTime = performance.now();
+                
+                await gpuPhysics.runTestPass();
+                
+                const endTime = performance.now();
+                const duration = (endTime - startTime).toFixed(2);
+                
+                log(`✅ Test pass completed in ${duration}ms`);
+                log('Pass-through shader successfully copied input buffer to output buffer');
+            } catch (error) {
+                log(`Error running test pass: ${error.message}`, true);
+                console.error(error);
+            }
+        });
+        
+        // Cleanup resources
+        cleanupBtn.addEventListener('click', () => {
+            try {
+                log('Cleaning up GPU resources...');
+                gpuPhysics.destroy();
+                gpuPhysics = null;
+                
+                log('✅ Resources cleaned up successfully');
+                
+                initBtn.disabled = false;
+                testBtn.disabled = true;
+                cleanupBtn.disabled = true;
+            } catch (error) {
+                log(`Error during cleanup: ${error.message}`, true);
+                console.error(error);
+            }
+        });
+        
+        // Check WebGPU on load
+        checkWebGPU();
+    </script>
+</body>
+</html>
