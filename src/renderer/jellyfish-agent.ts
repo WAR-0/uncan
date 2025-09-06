@@ -38,7 +38,6 @@ export class JellyfishAgent {
   // Physics state
   private currentVelocity: Vector2 = { x: 0, y: 0 };
   private currentSpeed: number = 0;
-  private bodyDeformation: { x: number; y: number } = { x: 1, y: 1 };
   
   constructor(config: JellyfishConfig) {
     this.config = config;
@@ -82,25 +81,37 @@ export class JellyfishAgent {
     const segments = 16;
     const points: number[] = [];
     
-    // Create jellyfish bell shape with deformation based on speed
+    // Calculate direction and speed-based elongation
+    const velocityAngle = Math.atan2(this.currentVelocity.y, this.currentVelocity.x);
+    const speedFactor = Math.min(this.currentSpeed / 50, 3); // Higher cap for more dramatic effect
+    
+    // Create teardrop/comet shape that points opposite to movement (tail behind)
     for (let i = 0; i < segments; i++) {
       const angle = (i / segments) * Math.PI * 2;
       const baseRadius = this.config.size;
       
-      // Apply deformation based on movement
-      let radiusX = baseRadius * this.bodyDeformation.x;
-      let radiusY = baseRadius * this.bodyDeformation.y;
+      // Calculate how aligned this point is with movement direction
+      const alignmentWithMovement = Math.cos(angle - velocityAngle);
       
-      // Bell shape modulation
-      const bellShape = 1 - Math.abs(Math.sin(angle)) * 0.3;
-      radiusX *= bellShape;
-      radiusY *= bellShape;
+      // Points behind movement (tail) extend more with speed
+      // Points ahead (nose) contract more for sharper point
+      let radius = baseRadius;
       
-      // Add some organic variation
-      const variation = 0.9 + Math.sin(Date.now() * 0.002 + i) * 0.1;
+      if (this.currentSpeed > 2) {
+        if (alignmentWithMovement < 0) {
+          // Behind movement - create dramatic tail that extends with speed
+          radius = baseRadius * (1 + speedFactor * Math.abs(alignmentWithMovement) * 3.0); // Increased from 1.5
+        } else {
+          // Ahead of movement - create sharp pointed nose
+          radius = baseRadius * (1 - speedFactor * alignmentWithMovement * 0.6); // Increased from 0.3
+        }
+      }
       
-      const x = Math.cos(angle) * radiusX * variation;
-      const y = Math.sin(angle) * radiusY * variation;
+      // Add organic variation
+      const variation = 0.95 + Math.sin(Date.now() * 0.002 + i) * 0.05;
+      
+      const x = Math.cos(angle) * radius * variation;
+      const y = Math.sin(angle) * radius * variation;
       
       points.push(x, y);
     }
@@ -126,56 +137,65 @@ export class JellyfishAgent {
   private updateTrailingTendrils(): void {
     this.trailingTendrils.clear();
     
-    if (this.positionHistory.length < 2) return;
+    if (this.positionHistory.length < 2 || this.currentSpeed < 1) return; // Lowered from 5
     
-    // Draw tendrils from position history
-    const tendrilsPerSegment = Math.ceil(this.config.tendrilCount / 3);
+    // Draw streamlines/energy trails from the tail
+    const velocityAngle = Math.atan2(this.currentVelocity.y, this.currentVelocity.x);
+    const tailAngle = velocityAngle + Math.PI; // Opposite of movement
     
-    for (let t = 0; t < this.config.tendrilCount; t++) {
-      const tendrilOffset = (t / this.config.tendrilCount) * Math.PI * 2;
+    // Create 3-5 streamlines emanating from the tail
+    const streamlineCount = Math.min(5, 3 + Math.floor(this.currentSpeed / 30)); // More streamlines at lower speeds
+    
+    for (let s = 0; s < streamlineCount; s++) {
+      const spreadAngle = (s - streamlineCount / 2) * 0.3;
+      const angle = tailAngle + spreadAngle;
       
-      // Start from current position with offset
-      const startX = Math.cos(tendrilOffset) * this.config.size * 0.5;
-      const startY = Math.sin(tendrilOffset) * this.config.size * 0.5;
+      // Start from tail point of body
+      const startX = Math.cos(angle) * this.config.size * 0.8;
+      const startY = Math.sin(angle) * this.config.size * 0.8;
       
       this.trailingTendrils.moveTo(startX, startY);
       
-      // Draw tendril through history points
-      for (let i = 0; i < this.positionHistory.length - 1; i++) {
+      // Draw streamline through recent history
+      let prevX = startX;
+      let prevY = startY;
+      
+      for (let i = 0; i < Math.min(10, this.positionHistory.length); i++) {
         const point = this.positionHistory[i];
-        const nextPoint = this.positionHistory[i + 1];
         
-        // Calculate tendril position relative to history
-        const relX = point.x - this.container.x;
-        const relY = point.y - this.container.y;
+        // Calculate position relative to current position (in local container space)
+        // Since the container is at the agent's position, we need the offset from current position
+        const relX = (point.x - this.container.x) * (1 - i * 0.08); // Gradually converge to center
+        const relY = (point.y - this.container.y) * (1 - i * 0.08);
         
-        // Add wave motion to tendril
-        const wave = Math.sin(Date.now() * 0.003 + i * 0.5 + t) * 5;
-        const offsetX = Math.cos(tendrilOffset) * wave;
-        const offsetY = Math.sin(tendrilOffset) * wave;
+        // Add slight wave for organic feel
+        const wave = Math.sin(Date.now() * 0.005 + s + i * 0.5) * 3;
+        const offsetX = Math.cos(angle + Math.PI/2) * wave;
+        const offsetY = Math.sin(angle + Math.PI/2) * wave;
         
-        // Thickness decreases with age
-        const thickness = Math.max(0.5, 3 * (1 - i / this.positionHistory.length));
+        // Thickness and opacity decrease with distance
+        const thickness = Math.max(1, (3 - i * 0.3) * (1 + this.currentSpeed / 100)); // Thicker lines
+        const opacity = point.opacity * (1 - i / 10) * 0.8; // More opaque
         
         this.trailingTendrils.lineStyle({
           width: thickness,
-          color: this.config.baseColor,
-          alpha: point.opacity * 0.5,
+          color: this.config.glowColor,
+          alpha: opacity,
           cap: 'round'
         });
         
-        // Draw with bezier curve for smoothness
-        const cpX = (relX + nextPoint.x - this.container.x) / 2 + offsetX;
-        const cpY = (relY + nextPoint.y - this.container.y) / 2 + offsetY;
+        // Draw smooth curve
+        const cpX = (prevX + relX + offsetX) / 2;
+        const cpY = (prevY + relY + offsetY) / 2;
         
-        this.trailingTendrils.bezierCurveTo(
+        this.trailingTendrils.quadraticCurveTo(
+          cpX, cpY,
           relX + offsetX,
-          relY + offsetY,
-          cpX,
-          cpY,
-          nextPoint.x - this.container.x + offsetX,
-          nextPoint.y - this.container.y + offsetY
+          relY + offsetY
         );
+        
+        prevX = relX + offsetX;
+        prevY = relY + offsetY;
       }
     }
   }
@@ -183,103 +203,63 @@ export class JellyfishAgent {
   private updateForwardTentacles(): void {
     this.forwardTentacles.clear();
     
-    // Only show forward tentacles when moving
-    if (this.currentSpeed < 5) return;
+    // Show direction indicator at lower speeds
+    if (this.currentSpeed < 3) return; // Lowered from 10
     
-    const tentacleCount = 5;
     const velocityAngle = Math.atan2(this.currentVelocity.y, this.currentVelocity.x);
     
-    for (let i = 0; i < tentacleCount; i++) {
-      const spreadAngle = (i - tentacleCount / 2) * 0.2;
+    // Draw subtle direction lines pointing forward
+    const lineCount = 2;
+    
+    for (let i = 0; i < lineCount; i++) {
+      const spreadAngle = (i - lineCount / 2 + 0.5) * 0.3;
       const angle = velocityAngle + spreadAngle;
       
-      // Start point on body edge
-      const startX = Math.cos(angle) * this.config.size * 0.8;
-      const startY = Math.sin(angle) * this.config.size * 0.8;
+      // Start from front of body
+      const startX = Math.cos(angle) * this.config.size * 0.7;
+      const startY = Math.sin(angle) * this.config.size * 0.7;
       
-      // Tentacle extends based on speed
-      const length = this.config.size + this.currentSpeed * 0.5;
+      // Extend based on speed
+      const length = 10 + this.currentSpeed * 0.3;
       const endX = startX + Math.cos(angle) * length;
       const endY = startY + Math.sin(angle) * length;
       
-      // Draw tentacle with taper
-      this.forwardTentacles.moveTo(startX, startY);
+      // Draw thin line
+      this.forwardTentacles.lineStyle({
+        width: 1.5,
+        color: this.config.glowColor,
+        alpha: 0.4,
+        cap: 'round'
+      });
       
-      // Create curved tentacle
-      const segments = 8;
-      for (let s = 0; s <= segments; s++) {
-        const t = s / segments;
-        const thickness = (1 - t) * 2.5;
-        
-        // Add wave motion
-        const wave = Math.sin(Date.now() * 0.005 + i * 0.8 + s * 0.3) * 10 * t;
-        const perpX = -Math.sin(angle) * wave;
-        const perpY = Math.cos(angle) * wave;
-        
-        const x = startX + (endX - startX) * t + perpX;
-        const y = startY + (endY - startY) * t + perpY;
-        
-        this.forwardTentacles.lineStyle({
-          width: thickness,
-          color: this.config.glowColor,
-          alpha: 0.6 * (1 - t * 0.5),
-          cap: 'round'
-        });
-        
-        if (s > 0) {
-          this.forwardTentacles.lineTo(x, y);
-        } else {
-          this.forwardTentacles.moveTo(x, y);
-        }
-      }
+      this.forwardTentacles.moveTo(startX, startY);
+      this.forwardTentacles.lineTo(endX, endY);
     }
   }
   
   private updateConnectionStrands(): void {
     this.connectionStrands.clear();
     
-    if (this.positionHistory.length < 3) return;
+    if (this.positionHistory.length < 3 || this.currentSpeed < 5) return; // Lowered from 20
     
-    // Draw thin connection strands between history points
-    const strandCount = 3;
+    // Draw very subtle connection line through recent positions
+    this.connectionStrands.lineStyle({
+      width: 0.5,
+      color: this.config.baseColor,
+      alpha: 0.1,
+      cap: 'round'
+    });
     
-    for (let s = 0; s < strandCount; s++) {
-      const angleOffset = (s / strandCount) * Math.PI * 2;
+    // Draw a simple line through last few positions
+    this.connectionStrands.moveTo(0, 0); // Start from current position
+    
+    for (let i = 1; i < Math.min(5, this.positionHistory.length); i++) {
+      const point = this.positionHistory[i];
+      // Calculate relative position with decay to prevent extreme offsets
+      const relX = (point.x - this.container.x) * Math.pow(0.8, i);
+      const relY = (point.y - this.container.y) * Math.pow(0.8, i);
       
-      // Pick random points from history to connect
-      for (let i = 0; i < this.positionHistory.length - 5; i += 5) {
-        const point1 = this.positionHistory[i];
-        const point2 = this.positionHistory[Math.min(i + 5, this.positionHistory.length - 1)];
-        
-        // Only draw if points are reasonably close
-        const dx = point2.x - point1.x;
-        const dy = point2.y - point1.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        
-        if (distance < this.config.size * 4) {
-          this.connectionStrands.lineStyle({
-            width: 0.5,
-            color: this.config.baseColor,
-            alpha: Math.min(point1.opacity, point2.opacity) * 0.2,
-            cap: 'round'
-          });
-          
-          this.connectionStrands.moveTo(
-            point1.x - this.container.x,
-            point1.y - this.container.y
-          );
-          
-          // Add slight curve
-          const cpX = (point1.x + point2.x) / 2 - this.container.x + Math.cos(angleOffset) * 10;
-          const cpY = (point1.y + point2.y) / 2 - this.container.y + Math.sin(angleOffset) * 10;
-          
-          this.connectionStrands.quadraticCurveTo(
-            cpX, cpY,
-            point2.x - this.container.x,
-            point2.y - this.container.y
-          );
-        }
-      }
+      this.connectionStrands.lineTo(relX, relY);
     }
   }
   
@@ -287,21 +267,6 @@ export class JellyfishAgent {
     // Update physics state
     this.currentVelocity = velocity;
     this.currentSpeed = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
-    
-    // Calculate body deformation based on velocity
-    const maxDeformation = 0.4;
-    const deformationStrength = Math.min(this.currentSpeed / 200, 1) * maxDeformation;
-    
-    if (this.currentSpeed > 1) {
-      const angle = Math.atan2(velocity.y, velocity.x);
-      // Stretch in direction of movement
-      this.bodyDeformation.x = 1 - deformationStrength * Math.abs(Math.cos(angle));
-      this.bodyDeformation.y = 1 + deformationStrength * 0.5;
-    } else {
-      // Return to normal shape
-      this.bodyDeformation.x += (1 - this.bodyDeformation.x) * 0.1;
-      this.bodyDeformation.y += (1 - this.bodyDeformation.y) * 0.1;
-    }
     
     // Update position history
     this.positionHistory.unshift({
@@ -337,12 +302,6 @@ export class JellyfishAgent {
     this.updateTrailingTendrils();
     this.updateForwardTentacles();
     this.updateConnectionStrands();
-    
-    // Rotate body slightly based on velocity
-    if (this.currentSpeed > 1) {
-      const targetRotation = Math.atan2(velocity.y, velocity.x) * 0.3;
-      this.body.rotation += (targetRotation - this.body.rotation) * 0.1;
-    }
   }
   
   private lightenColor(color: number): number {

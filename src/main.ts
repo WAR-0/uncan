@@ -49,7 +49,9 @@ class UniverseApplication {
       loadingElement.textContent = 'Mapping Territories...';
     }
     
-    await this.territories.initialize();
+    // Pass renderer dimensions to territory mapper for proper centering
+    const { width, height } = this.renderer.app.screen;
+    await this.territories.initialize(width, height);
     this.territories.renderTerritories(this.renderer.worldContainer);
     
     // Connect physics engine with territory mapper

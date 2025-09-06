@@ -52,23 +52,31 @@ export class TerritoryMapper {
     this.container = new PIXI.Container();
   }
   
-  async initialize(): Promise<void> {
+  async initialize(screenWidth?: number, screenHeight?: number): Promise<void> {
     console.log('Mapping territories from test data...');
-    this.generateSpatialLayout(testFilesystem);
+    this.generateSpatialLayout(testFilesystem, screenWidth, screenHeight);
     console.log('Territories mapped:', this.territories.size);
   }
   
-  private generateSpatialLayout(root: FileNode): void {
-    const screenWidth = window.innerWidth || 1600;
-    const screenHeight = window.innerHeight || 900;
+  private generateSpatialLayout(root: FileNode, providedWidth?: number, providedHeight?: number): void {
+    const screenWidth = providedWidth || window.innerWidth || 1600;
+    const screenHeight = providedHeight || window.innerHeight || 900;
     
-    const padding = 100;
+    console.log('Territory Mapper: Screen dimensions:', screenWidth, 'x', screenHeight);
+    
+    // Calculate content size for centering
+    const contentWidth = screenWidth * 0.8; // Use 80% of screen width
+    const contentHeight = screenHeight * 0.8; // Use 80% of screen height
+    
+    // Center the bounds
     const bounds = {
-      x: padding,
-      y: padding,
-      width: screenWidth - padding * 2,
-      height: screenHeight - padding * 2
+      x: (screenWidth - contentWidth) / 2,
+      y: (screenHeight - contentHeight) / 2,
+      width: contentWidth,
+      height: contentHeight
     };
+    
+    console.log('Territory Mapper: Centered bounds:', bounds);
     
     this.rootTerritory = this.layoutNode(root, bounds, 0, null);
   }
@@ -306,14 +314,24 @@ export class TerritoryMapper {
   
   getBounds(): { minX: number; maxX: number; minY: number; maxY: number } {
     if (!this.rootTerritory) {
-      return { minX: -1000, maxX: 1000, minY: -1000, maxY: 1000 };
+      // Return centered default bounds
+      const screenWidth = window.innerWidth || 1600;
+      const screenHeight = window.innerHeight || 900;
+      return { 
+        minX: -screenWidth / 2, 
+        maxX: screenWidth / 2, 
+        minY: -screenHeight / 2, 
+        maxY: screenHeight / 2 
+      };
     }
     
+    // Add padding around the actual content
+    const padding = 50;
     return {
-      minX: this.rootTerritory.x - 100,
-      maxX: this.rootTerritory.x + this.rootTerritory.width + 100,
-      minY: this.rootTerritory.y - 100,
-      maxY: this.rootTerritory.y + this.rootTerritory.height + 100
+      minX: this.rootTerritory.x - padding,
+      maxX: this.rootTerritory.x + this.rootTerritory.width + padding,
+      minY: this.rootTerritory.y - padding,
+      maxY: this.rootTerritory.y + this.rootTerritory.height + padding
     };
   }
   
