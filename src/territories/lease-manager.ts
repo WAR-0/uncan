@@ -306,7 +306,7 @@ export class LeaseManager {
   }
 
   // Update lease visuals (for animations)
-  updateVisuals(deltaTime: number): void {
+  updateVisuals(_deltaTime: number): void {
     this.leases.forEach((lease, leaseId) => {
       if (!this.isLeaseActive(lease)) {
         this.releaseLease(leaseId);

@@ -137,7 +137,7 @@ class UniverseApplication {
         console.log(`Switched to ${this.renderer.useOrganicStyle ? 'Organic' : 'Original'} visual style`);
         
         // Recreate all visuals with new style
-        this.renderer.agents.forEach((visual, id) => {
+        this.renderer.agents.forEach((visual, _id) => {
           this.renderer.worldContainer.removeChild(visual.container);
         });
         this.renderer.agents.clear();
@@ -154,7 +154,7 @@ class UniverseApplication {
         console.log(`Switched to ${this.renderer.useJellyfishMode ? 'Jellyfish' : 'Standard'} agent mode`);
         
         // Recreate all agent visuals
-        this.renderer.agents.forEach((visual, id) => {
+        this.renderer.agents.forEach((visual, _id) => {
           if (visual.jellyfish) {
             visual.jellyfish.dispose();
           }

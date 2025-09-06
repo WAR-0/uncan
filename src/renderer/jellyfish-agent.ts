@@ -124,13 +124,7 @@ export class JellyfishAgent {
     });
     
     // Add edge highlight
-    this.body.lineStyle({
-      width: 2,
-      color: this.lightenColor(this.config.baseColor),
-      alpha: 0.4,
-      cap: 'round',
-      join: 'round'
-    });
+    (this.body.lineStyle as any)({ width: 2, color: this.lightenColor(this.config.baseColor), alpha: 0.4 });
     this.body.poly(points);
   }
   
@@ -177,12 +171,7 @@ export class JellyfishAgent {
         const thickness = Math.max(1, (3 - i * 0.3) * (1 + this.currentSpeed / 100)); // Thicker lines
         const opacity = point.opacity * (1 - i / 10) * 0.8; // More opaque
         
-        this.trailingTendrils.lineStyle({
-          width: thickness,
-          color: this.config.glowColor,
-          alpha: opacity,
-          cap: 'round'
-        });
+        (this.trailingTendrils.lineStyle as any)({ width: thickness, color: this.config.glowColor, alpha: opacity });
         
         // Draw smooth curve
         const cpX = (prevX + relX + offsetX) / 2;
@@ -225,12 +214,7 @@ export class JellyfishAgent {
       const endY = startY + Math.sin(angle) * length;
       
       // Draw thin line
-      this.forwardTentacles.lineStyle({
-        width: 1.5,
-        color: this.config.glowColor,
-        alpha: 0.4,
-        cap: 'round'
-      });
+      (this.forwardTentacles.lineStyle as any)({ width: 1.5, color: this.config.glowColor, alpha: 0.4 });
       
       this.forwardTentacles.moveTo(startX, startY);
       this.forwardTentacles.lineTo(endX, endY);
@@ -243,12 +227,7 @@ export class JellyfishAgent {
     if (this.positionHistory.length < 3 || this.currentSpeed < 5) return; // Lowered from 20
     
     // Draw very subtle connection line through recent positions
-    this.connectionStrands.lineStyle({
-      width: 0.5,
-      color: this.config.baseColor,
-      alpha: 0.1,
-      cap: 'round'
-    });
+    (this.connectionStrands.lineStyle as any)({ width: 0.5, color: this.config.baseColor, alpha: 0.1 });
     
     // Draw a simple line through last few positions
     this.connectionStrands.moveTo(0, 0); // Start from current position

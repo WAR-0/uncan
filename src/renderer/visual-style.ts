@@ -6,8 +6,8 @@ export class CelShaderFilter extends PIXI.ColorMatrixFilter {
   constructor() {
     super();
     // Apply posterization effect through color matrix
-    this.contrast(1.5); // Increase contrast for cel-shaded look
-    this.brightness(1.1); // Slight brightness boost
+    this.contrast(1.5, false); // Increase contrast for cel-shaded look
+    this.brightness(1.1, false); // Slight brightness boost
   }
 }
 
@@ -119,12 +119,7 @@ export class OrganicAgentVisual {
     
     for (let i = 1; i < points.length; i++) {
       const thickness = (1 - i / points.length) * 3;
-      g.lineStyle({
-        width: thickness,
-        color: config.baseColor,
-        alpha: 0.6 - (i / points.length) * 0.4,
-        cap: 'round'
-      });
+      (g.lineStyle as any)({ width: thickness, color: config.baseColor, alpha: 0.6 - (i / points.length) * 0.4 });
       g.lineTo(points[i].x, points[i].y);
     }
     
@@ -174,7 +169,7 @@ export class OrganicAgentVisual {
     return PIXI.Texture.from(canvas);
   }
   
-  update(deltaTime: number, velocity: { x: number; y: number }): void {
+  update(_deltaTime: number, velocity: { x: number; y: number }): void {
     // Animate tentacles based on movement
     this.tentacles.forEach((tentacle, i) => {
       const phase = Date.now() * 0.001 + i * 0.5;
@@ -244,13 +239,7 @@ export class TerritoryGradientStyle {
     const jitter = 2;
     const segments = 20;
     
-    graphics.lineStyle({
-      width: thickness,
-      color,
-      alpha: 0.8,
-      cap: 'round',
-      join: 'round'
-    });
+    (graphics.lineStyle as any)({ width: thickness, color: color, alpha: 0.8 });
     
     // Top edge with jitter
     graphics.moveTo(0, 0);

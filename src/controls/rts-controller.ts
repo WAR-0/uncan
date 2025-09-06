@@ -413,7 +413,7 @@ export class RTSController {
     }
   }
   
-  public update(deltaTime: number): void {
+  public update(_deltaTime: number): void {
     // Update selection indicators
     this.selectedAgents.forEach(agentId => {
       const agent = this.agents.get(agentId);

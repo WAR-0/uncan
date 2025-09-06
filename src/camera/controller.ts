@@ -29,7 +29,6 @@ export class CameraController {
   
   // Interaction state
   private isDragging = false;
-  private lastMousePos = { x: 0, y: 0 };
   private dragStart = { x: 0, y: 0 };
   private cameraStart = { x: 0, y: 0 };
   
@@ -115,7 +114,6 @@ export class CameraController {
   }
   
   private handleMouseMove(e: MouseEvent): void {
-    this.lastMousePos = { x: e.clientX, y: e.clientY };
     
     if (this.isDragging) {
       const dx = (e.clientX - this.dragStart.x) / this.state.zoom;
@@ -180,7 +178,7 @@ export class CameraController {
     this.updateViewport();
   }
   
-  private handleKeyUp(e: KeyboardEvent): void {
+  private handleKeyUp(_e: KeyboardEvent): void {
     // Could implement smooth movement here if needed
   }
   
@@ -206,7 +204,7 @@ export class CameraController {
     }
   }
   
-  private handleTouchEnd(e: TouchEvent): void {
+  private handleTouchEnd(_e: TouchEvent): void {
     this.isDragging = false;
   }
   
@@ -289,7 +287,7 @@ export class CameraController {
     );
   }
   
-  public update(deltaTime: number): void {
+  public update(_deltaTime: number): void {
     // Smooth camera movement if we have targets
     if (this.state.targetX !== undefined && this.state.targetY !== undefined) {
       this.state.x += (this.state.targetX - this.state.x) * this.smoothing;
