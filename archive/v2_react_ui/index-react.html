@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uncan.AI - React Integration</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <style>
+        /* Tailwind-like classes used by components */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #0a0a0a;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+        }
+        #react-root {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            color: #666;
+        }
+    </style>
+    <!-- Component styles -->
+    <link rel="stylesheet" href="../../ui/src/components/OrchestrationView/orchestration-view.css">
+    <link rel="stylesheet" href="../../ui/src/components/agent-panel.css">
+</head>
+<body>
+    <div id="react-root">
+        <div class="loading">Loading React components...</div>
+    </div>
+
+    <script type="module">
+        // Import React components
+        import { OrchestrationView } from '../../ui/dist/react-components/OrchestrationView.mjs';
+        import { DirectorChat } from '../../ui/dist/react-components/DirectorChat.mjs';
+        import { AgentThreadViewer } from '../../ui/dist/react-components/AgentThreadViewer.mjs';
+        import { ActivityLogViewer } from '../../ui/dist/react-components/ActivityLogViewer.mjs';
+        import { TaskTreeView } from '../../ui/dist/react-components/TaskTreeView.mjs';
+
+        // Wait for Tauri to be ready
+        window.__TAURI__ = window.__TAURI__ || {};
+        
+        // Create a simple app component
+        function App() {
+            const [isOrchestrationViewVisible, setOrchestrationViewVisible] = React.useState(true);
+            const [isTaskTreeViewVisible, setTaskTreeViewVisible] = React.useState(false);
+            const [terminalOutput, setTerminalOutput] = React.useState([]);
+            const [commandStatus, setCommandStatus] = React.useState(null);
+            const [agentActivity, setAgentActivity] = React.useState({});
+
+            // Listen for terminal output events
+            React.useEffect(() => {
+                // Setup terminal_output event listener
+                const unlisten1 = window.__TAURI__.event?.listen('terminal_output', (event) => {
+                    console.log('Terminal output event:', event);
+                    setTerminalOutput(prev => [...prev, {
+                        time: new Date().toLocaleTimeString(),
+                        data: event.payload
+                    }]);
+                }) || (() => {});
+
+                // Listen for command completion
+                const unlisten2 = window.__TAURI__.event?.listen('command_completed', (event) => {
+                    console.log('Command completed:', event);
+                    setCommandStatus({
+                        status: 'completed',
+                        command: event.payload.command,
+                        output: event.payload.output,
+                        time: new Date().toLocaleTimeString()
+                    });
+                }) || (() => {});
+
+                // Listen for agent status updates
+                const unlisten3 = window.__TAURI__.event?.listen('agent-status-update', (event) => {
+                    console.log('Agent status update:', event);
+                    const { agent_id, status } = event.payload;
+                    setAgentActivity(prev => ({
+                        ...prev,
+                        [agent_id]: { status, lastUpdate: new Date().toLocaleTimeString() }
+                    }));
+                }) || (() => {});
+
+                // Listen for agent responses
+                const unlisten4 = window.__TAURI__.event?.listen('agent_responses', (event) => {
+                    console.log('Agent responses received:', event);
+                    // This is handled by DirectorChat component
+                }) || (() => {});
+
+                return () => {
+                    unlisten1();
+                    unlisten2();
+                    unlisten3();
+                    unlisten4();
+                };
+            }, []);
+
+            return React.createElement('div', { 
+                style: { 
+                    width: '100vw', 
+                    height: '100vh', 
+                    display: 'flex',
+                    backgroundColor: '#0a0a0a',
+                    color: '#ffffff'
+                } 
+            },
+                // Left panel - Agent Thread Viewer
+                React.createElement('div', { 
+                    style: { 
+                        width: '300px', 
+                        borderRight: '1px solid #333',
+                        overflow: 'auto'
+                    } 
+                },
+                    React.createElement(AgentThreadViewer)
+                ),
+                
+                // Main content area
+                React.createElement('div', { 
+                    style: { 
+                        flex: 1, 
+                        display: 'flex', 
+                        flexDirection: 'column',
+                        position: 'relative'
+                    } 
+                },
+                    // Terminal output display
+                    React.createElement('div', {
+                        style: {
+                            position: 'absolute',
+                            top: 10,
+                            right: 10,
+                            background: 'rgba(0,0,0,0.9)',
+                            border: '1px solid #333',
+                            borderRadius: '4px',
+                            padding: '10px',
+                            maxWidth: '500px',
+                            maxHeight: '300px',
+                            overflow: 'auto',
+                            fontSize: '12px',
+                            fontFamily: 'monospace',
+                            zIndex: 100
+                        }
+                    },
+                        React.createElement('div', { style: { marginBottom: '10px', fontWeight: 'bold', color: '#89dceb' } }, 'System Activity'),
+                        
+                        // Command Status
+                        commandStatus && React.createElement('div', { 
+                            style: { 
+                                marginBottom: '10px', 
+                                padding: '5px', 
+                                background: 'rgba(34, 197, 94, 0.1)', 
+                                borderRadius: '3px',
+                                border: '1px solid rgba(34, 197, 94, 0.3)'
+                            } 
+                        },
+                            React.createElement('div', { style: { color: '#22c55e', fontSize: '11px' } }, 
+                                `✓ Command completed at ${commandStatus.time}`
+                            ),
+                            React.createElement('div', { style: { color: '#ccc', fontSize: '10px' } }, 
+                                commandStatus.command
+                            )
+                        ),
+                        
+                        // Agent Activity
+                        Object.keys(agentActivity).length > 0 && React.createElement('div', { 
+                            style: { marginBottom: '10px' } 
+                        },
+                            React.createElement('div', { style: { fontSize: '11px', color: '#f9e2af', marginBottom: '5px' } }, 
+                                'Agent Activity:'
+                            ),
+                            Object.entries(agentActivity).map(([agentId, activity]) => 
+                                React.createElement('div', { 
+                                    key: agentId, 
+                                    style: { 
+                                        fontSize: '10px', 
+                                        color: '#bbb',
+                                        marginLeft: '10px',
+                                        marginBottom: '2px'
+                                    } 
+                                }, 
+                                    `${agentId}: ${activity.status} (${activity.lastUpdate})`
+                                )
+                            )
+                        ),
+                        
+                        // Terminal Output
+                        React.createElement('div', { style: { fontSize: '11px', color: '#89b4fa', marginBottom: '5px' } }, 
+                            'Terminal Output:'
+                        ),
+                        terminalOutput.length === 0 
+                            ? React.createElement('div', { style: { color: '#666', fontSize: '10px' } }, 'Waiting for commands...')
+                            : terminalOutput.slice(-10).map((output, i) => 
+                                React.createElement('div', { 
+                                    key: i, 
+                                    style: { 
+                                        fontSize: '10px',
+                                        color: '#999',
+                                        marginBottom: '2px',
+                                        marginLeft: '10px'
+                                    } 
+                                }, 
+                                    `[${output.time}] ${JSON.stringify(output.data)}`
+                                )
+                            )
+                    ),
+                    
+                    // Chat area at bottom
+                    React.createElement('div', { 
+                        style: { 
+                            marginTop: 'auto',
+                            height: '300px',
+                            borderTop: '1px solid #333'
+                        } 
+                    },
+                        React.createElement(DirectorChat)
+                    )
+                ),
+                
+                // Floating components
+                isOrchestrationViewVisible && React.createElement(OrchestrationView, {
+                    isVisible: isOrchestrationViewVisible,
+                    onClose: () => setOrchestrationViewVisible(false)
+                }),
+                
+                isTaskTreeViewVisible && React.createElement(TaskTreeView, {
+                    isVisible: isTaskTreeViewVisible,
+                    onClose: () => setTaskTreeViewVisible(false)
+                }),
+                
+                // Activity Log Viewer (has its own toggle button)
+                React.createElement(ActivityLogViewer)
+            );
+        }
+
+        // Mount the app
+        const root = ReactDOM.createRoot(document.getElementById('react-root'));
+        root.render(React.createElement(App));
+        
+        console.log('React components loaded successfully');
+    </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+export { SuggestionManager } from './SuggestionManager';

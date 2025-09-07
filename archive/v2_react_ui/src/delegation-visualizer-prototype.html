@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delegation Visualizer Prototype</title>
+    <style>
+        body {
+            background-color: #1e1e2e;
+            color: #cdd6f4;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 0;
+            padding: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .visualizer {
+            background-color: rgba(30, 30, 46, 0.95);
+            border: 1px solid #45475a;
+            border-radius: 8px;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 20px;
+            border-bottom: 1px solid #45475a;
+            padding-bottom: 10px;
+        }
+
+        .header h3 {
+            margin: 0;
+            color: #cdd6f4;
+            font-size: 16px;
+        }
+
+        .header .status {
+            color: #a6e3a1;
+            font-size: 12px;
+        }
+
+        .tree {
+            white-space: pre;
+            font-size: 13px;
+            line-height: 20px;
+        }
+
+        .node {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .node:hover {
+            background-color: rgba(88, 91, 112, 0.3);
+        }
+
+        .selected {
+            background-color: rgba(203, 166, 247, 0.2);
+        }
+
+        /* Agent type colors */
+        .director { color: #89dceb; font-weight: bold; }
+        .backend { color: #a6e3a1; }
+        .security { color: #f9e2af; }
+        .database { color: #cba6f7; }
+        .test { color: #89b4fa; }
+
+        /* Status icons */
+        .active::before { content: "⚡"; color: #f9e2af; margin-right: 4px; }
+        .completed::before { content: "✓"; color: #a6e3a1; margin-right: 4px; }
+        .error::before { content: "✗"; color: #f38ba8; margin-right: 4px; }
+
+        .keyboard-hint {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #45475a;
+            font-size: 11px;
+            color: #6c7086;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .node-new {
+            animation: fadeIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="visualizer">
+        <div class="header">
+            <h3>Agent Delegations <span class="status">● Connected</span></h3>
+        </div>
+        
+        <div class="tree" id="tree">
+<span class="node selected"><span class="director active">[User]</span> Help me refactor this API</span>
+  └─<span class="node"><span class="director active">[Director]</span> I'll coordinate this refactor</span>
+      ├─<span class="node"><span class="backend active">[Backend]</span> Analyzing API structure...</span>
+      │   └─<span class="node"><span class="database completed">[Database]</span> Schema needs migration</span>
+      ├─<span class="node"><span class="security active">[Security]</span> Checking auth patterns...</span>
+      └─<span class="node"><span class="test completed">[Test Agent]</span> Coverage at 67%</span>
+        </div>
+
+        <div class="keyboard-hint">
+            ↑↓ Navigate • Space Expand/Collapse • Enter Focus • Esc Close
+        </div>
+    </div>
+
+    <script>
+        // Sample interactive behavior
+        const nodes = document.querySelectorAll('.node');
+        let selectedIndex = 0;
+
+        nodes.forEach((node, index) => {
+            node.addEventListener('click', () => {
+                nodes[selectedIndex].classList.remove('selected');
+                selectedIndex = index;
+                node.classList.add('selected');
+            });
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' && selectedIndex < nodes.length - 1) {
+                nodes[selectedIndex].classList.remove('selected');
+                selectedIndex++;
+                nodes[selectedIndex].classList.add('selected');
+                e.preventDefault();
+            } else if (e.key === 'ArrowUp' && selectedIndex > 0) {
+                nodes[selectedIndex].classList.remove('selected');
+                selectedIndex--;
+                nodes[selectedIndex].classList.add('selected');
+                e.preventDefault();
+            }
+        });
+
+        // Simulate new delegation
+        setTimeout(() => {
+            const newNode = document.createElement('span');
+            newNode.className = 'node node-new';
+            newNode.innerHTML = '      └─<span class="backend active">[Frontend]</span> Updating UI components...';
+            document.getElementById('tree').appendChild('\n' + newNode.outerHTML);
+        }, 3000);
+    </script>
+</body>
+</html>

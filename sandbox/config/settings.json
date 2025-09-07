@@ -1,0 +1,23 @@
+{
+  "application": {
+    "name": "Test Application",
+    "version": "1.0.0",
+    "environment": "development"
+  },
+  "server": {
+    "port": 3000,
+    "host": "localhost",
+    "ssl": false
+  },
+  "database": {
+    "type": "postgresql",
+    "host": "localhost",
+    "port": 5432,
+    "name": "testdb"
+  },
+  "features": {
+    "authentication": true,
+    "logging": true,
+    "caching": false
+  }
+}

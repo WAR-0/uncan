@@ -1,0 +1,72 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    @apply h-full w-full m-0 p-0 overflow-hidden;
+  }
+
+  body {
+    @apply bg-bg-primary text-text-primary font-mono;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    @apply box-border;
+  }
+
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-bg-secondary;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-bg-tertiary rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-border;
+  }
+}
+
+@layer components {
+  .tab-active {
+    @apply bg-bg-secondary border-b-2 border-accent;
+  }
+
+  .agent-glow-m3 {
+    @apply shadow-md shadow-purple-400/20;
+  }
+
+  .agent-glow-light {
+    @apply shadow-md shadow-blue-200/20;
+  }
+
+  .agent-glow-dark {
+    @apply shadow-md shadow-gray-800/20;
+  }
+
+  .agent-glow-grey {
+    @apply shadow-md shadow-gray-400/20;
+  }
+
+  .agent-glow-custom {
+    @apply shadow-md shadow-gray-400/20;
+  }
+
+  .glass-effect {
+    @apply bg-bg-secondary/80 backdrop-blur-sm border border-border/50;
+  }
+}
