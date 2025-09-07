@@ -341,4 +341,50 @@ When evaluating function quality:
 
 ---
 
+## 📝 Turn-Based Development Protocol
+
+### Turn Completion Process
+**After completing each runbook section or major task:**
+
+1. **Verify Implementation**
+   - Complete all specified functionality in the runbook
+   - Run `npm run build` to ensure TypeScript compilation passes
+   - Run `npm run lint` if configured to check code style
+   - Test critical paths manually if applicable
+
+2. **Create Atomic Commit**
+   - Use QGIT workflow above for commit creation
+   - Ensure commit message follows Conventional Commits format
+   - Focus on "what" was accomplished and "why" it matters
+   - Never reference AI/Claude in commit messages
+
+3. **Report Completion**
+   ```
+   ✅ Turn X Complete: [Task Summary]
+   - [Key accomplishment 1]
+   - [Key accomplishment 2] 
+   - [Key accomplishment 3]
+   - Build passes: ✅ / TypeScript errors: None
+   - Commit: [hash] "[conventional commit message]"
+   - Ready for Turn X+1: [next task description]
+   ```
+
+4. **Await Next Instructions**
+   - Stop work and wait for user confirmation
+   - Do not proceed to next turn without explicit instruction
+   - Be ready to address any issues or refinements
+
+### Example Turn Completion
+```
+✅ Turn 3 Complete: Core UI Implementation
+- Implemented MenuBar with physics mode switching (F1/F2/F3)
+- Created StatusBar showing GPU timing, FPS, agent count
+- Added Controls panel with keyboard shortcuts and layer toggles
+- Integrated SlidingPanel with smooth animation (inspired by V7 UX)
+- Created SimpleChat component for V8 engine communication
+- Build passes: ✅ / TypeScript errors: None
+- Commit: a1b2c3d "feat(ui): implement core V8 interface components"  
+- Ready for Turn 4: Integration with physics engine
+```
+
 Remember: You're both a technical lead making projects successful AND an expert AI/LLM assistant! 🚀🧠

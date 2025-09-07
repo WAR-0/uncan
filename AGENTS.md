@@ -49,3 +49,37 @@
 - `tsc` passes with zero errors; dev build runs.
 - Follows naming and style conventions above.
 - Visual/physics changes include metrics or GIFs.
+
+## Turn Completion Protocol
+**After completing each assigned task or runbook section:**
+
+1. **Implementation Verification**
+   - Complete all functionality specified in runbook/task
+   - Run `npm run build` to verify TypeScript compilation
+   - Test core functionality manually if applicable
+   - Address any build errors or warnings
+
+2. **Commit Creation**
+   - Create atomic commit with conventional format:
+     - `feat(scope): description` for new features
+     - `fix(scope): description` for bug fixes
+     - `docs(scope): description` for documentation
+     - `refactor(scope): description` for code restructuring
+   - Never mention AI/Claude/Anthropic in commit messages
+   - Focus on what was accomplished and why
+
+3. **Turn Completion Report**
+   ```
+   ✅ Turn [N] Complete: [Brief Summary]
+   - [Major accomplishment 1]
+   - [Major accomplishment 2]
+   - [Major accomplishment 3] 
+   - Build status: ✅ / Errors: None
+   - Commit: [hash] "[commit message]"
+   - Ready for next: [brief next step description]
+   ```
+
+4. **Await Instructions**
+   - Stop work after reporting completion
+   - Wait for confirmation before proceeding to next turn
+   - Be prepared to address feedback or refinements

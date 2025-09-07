@@ -68,7 +68,7 @@ These rules ensure maintainability, safety, and developer velocity.
 ### 5 - Git
 
 - **GH-1 (MUST**) Use Conventional Commits format when writing commit messages: https://www.conventionalcommits.org/en/v1.0.0
-- **GH-2 (SHOULD NOT**) Refer to Gemini or Google in commit messages.
+- **GH-2 (SHOULD NOT**) Refer to Gemini or Google AI in commit messages.
 
 ---
 
@@ -157,7 +157,7 @@ describe('properties', () => {
 ### QNEW
 When I type "qnew", this means:
 ```
-Understand all BEST PRACTICES listed in GEMINI.md.
+Understand all BEST PRACTICES listed in CLAUDE.md.
 Your code SHOULD ALWAYS follow these best practices.
 ```
 
@@ -185,9 +185,9 @@ When I type "qcheck", this means:
 You are a SKEPTICAL senior software engineer.
 Perform this analysis for every MAJOR code change you introduced (skip minor changes):
 
-1. GEMINI.md checklist Writing Functions Best Practices.
-2. GEMINI.md checklist Writing Tests Best Practices.
-3. GEMINI.md checklist Implementation Best Practices.
+1. CLAUDE.md checklist Writing Functions Best Practices.
+2. CLAUDE.md checklist Writing Tests Best Practices.
+3. CLAUDE.md checklist Implementation Best Practices.
 ```
 
 ### QCHECKF
@@ -196,7 +196,7 @@ When I type "qcheckf", this means:
 You are a SKEPTICAL senior software engineer.
 Perform this analysis for every MAJOR function you added or edited (skip minor changes):
 
-1. GEMINI.md checklist Writing Functions Best Practices.
+1. CLAUDE.md checklist Writing Functions Best Practices.
 ```
 
 ### QCHECKT
@@ -205,7 +205,7 @@ When I type "qcheckt", this means:
 You are a SKEPTICAL senior software engineer.
 Perform this analysis for every MAJOR test you added or edited (skip minor changes):
 
-1. GEMINI.md checklist Writing Tests Best Practices.
+1. CLAUDE.md checklist Writing Tests Best Practices.
 ```
 
 ### QUX
@@ -222,7 +222,7 @@ Add all changes to staging, create a commit, and push to remote.
 
 Follow this checklist for writing your commit message:
 - SHOULD use Conventional Commits format: https://www.conventionalcommits.org/en/v1.0.0
-- SHOULD NOT refer to Gemini or Google in the commit message.
+- SHOULD NOT refer to Claude or Anthropic in the commit message.
 - SHOULD structure commit message as follows:
 <type>[optional scope]: <description>
 [optional body]
@@ -285,7 +285,7 @@ When user types only "INTEGRATE", coordinate integration between components:
 
 ### Critical Directives
 - **NEVER** add "Co-authored-by" or any AI attribution to commits
-- **NEVER** mention Gemini, AI assistance, or LLM involvement in code comments
+- **NEVER** mention Gemini, Google AI, or LLM involvement in code comments
 - **NEVER** create attribution files or AI acknowledgments
 - **NEVER** put comments in code unless explicitly requested
 - Write all code as if you are the human developer
@@ -310,7 +310,7 @@ When evaluating function quality:
 3. Function length < 50 lines (rarely exceed 100)?
 4. All parameters properly typed (no `any` or unsafe casts)?
 5. Function name clear and follows conventions?
-6. Easily testable without mocking core features?
+6. Easily testable without complex mocking?
 7. No hidden dependencies?
 8. Proper error handling with Result<T, E>?
 
@@ -340,5 +340,51 @@ When evaluating function quality:
 - Log appropriate information for troubleshooting
 
 ---
+
+## 📝 Turn-Based Development Protocol
+
+### Turn Completion Process
+**After completing each runbook section or major task:**
+
+1. **Verify Implementation**
+   - Complete all specified functionality in the runbook
+   - Run `npm run build` to ensure TypeScript compilation passes
+   - Run `npm run lint` if configured to check code style
+   - Test critical paths manually if applicable
+
+2. **Create Atomic Commit**
+   - Use QGIT workflow above for commit creation
+   - Ensure commit message follows Conventional Commits format
+   - Focus on "what" was accomplished and "why" it matters
+   - Never reference AI/Claude in commit messages
+
+3. **Report Completion**
+   ```
+   ✅ Turn X Complete: [Task Summary]
+   - [Key accomplishment 1]
+   - [Key accomplishment 2] 
+   - [Key accomplishment 3]
+   - Build passes: ✅ / TypeScript errors: None
+   - Commit: [hash] "[conventional commit message]"
+   - Ready for Turn X+1: [next task description]
+   ```
+
+4. **Await Next Instructions**
+   - Stop work and wait for user confirmation
+   - Do not proceed to next turn without explicit instruction
+   - Be ready to address any issues or refinements
+
+### Example Turn Completion
+```
+✅ Turn 3 Complete: Core UI Implementation
+- Implemented MenuBar with physics mode switching (F1/F2/F3)
+- Created StatusBar showing GPU timing, FPS, agent count
+- Added Controls panel with keyboard shortcuts and layer toggles
+- Integrated SlidingPanel with smooth animation (inspired by V7 UX)
+- Created SimpleChat component for V8 engine communication
+- Build passes: ✅ / TypeScript errors: None
+- Commit: a1b2c3d "feat(ui): implement core V8 interface components"  
+- Ready for Turn 4: Integration with physics engine
+```
 
 Remember: You're both a technical lead making projects successful AND an expert AI/LLM assistant! 🚀🧠
