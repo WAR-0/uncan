@@ -1,54 +1,48 @@
-# Uncan.AI V7 - Visual Development Universe
+# Director Worktree
 
-## Current Status: Turn 5 Complete ✅
+## Purpose
+Orchestrates RTS-style controls, agent management, and system coordination for the Uncan.AI visual development environment.
 
-An EVE Online-inspired visual development environment where AI agents navigate and modify code in a physics-driven universe.
-
-## Project Vision
-
-A single application where AI agents exist as physical entities navigating through territories (filesystem visualizations), claiming resources (files), and collaborating through visual interactions - all rendered at 60fps with real physics simulation.
-
-## What This Is
-
-- **Physics-Driven Universe**: Rapier2D physics engine drives all agent movement and interactions
-- **Visual Territory System**: Filesystem mapped as spatial territories with treemap layout
-- **RTS Controls**: StarCraft-style unit selection and commanding
-- **Lease System**: Visual ownership and conflict resolution for territories
-- **Single Application**: Everything happens INSIDE the application
-
-## What This Is NOT
-
-- NOT a multi-agent orchestration platform
-- NOT separate development tools  
-- NOT external coordination systems
-- NOT a traditional IDE
+## Implementation Focus
+This worktree serves as the main control center:
+- RTS-style selection and command system
+- Multi-agent group management
+- System-wide state coordination
+- UI framework and controls
+- Integration hub for all worktrees
 
 ## Quick Start
-
 ```bash
 npm install
 npm run dev
-# Open http://localhost:5173
+# Opens at http://localhost:5173
 ```
 
-## Controls
+## RTS Control System
 
 ### Camera
 - **Scroll**: Zoom in/out
 - **Shift + Drag**: Pan camera
 - **WASD**: Move camera
 
-### RTS Controls
-- **Left Click**: Select agent
-- **Right Click**: Command move/claim territory
+### Selection
+- **Left Click**: Select single agent
 - **Drag**: Box select multiple agents
+- **Ctrl+Click**: Add to selection
+- **Shift+Click**: Remove from selection
+- **Double-click**: Select all of type
+
+### Control Groups
 - **Ctrl + 1-9**: Create control groups
 - **1-9**: Select control groups
+- **Shift + 1-9**: Add to control group
 
-### Lease System
-- **Right Click File**: Command agents to claim territory
-- **Ctrl + L**: Start competition scenario (testing)
-- **Ctrl + P**: Start patrol scenario (testing)
+### Commands
+- **Right Click**: Move to location or claim territory
+- **Delete**: Remove selected agents
+- **Space**: Pause/resume simulation
+- **Tab**: Toggle UI panels
+- **Ctrl+A**: Select all agents
 
 ## Current Implementation (Turns 1-5)
 
@@ -79,8 +73,20 @@ npm run dev
 - Automatic lease expiration
 - Real-time statistics display
 
-## Architecture
+## Integration Architecture
 
+The Director worktree acts as the central hub:
+
+```
+Director (Orchestrator)
+    ├── agent-design (behaviors)
+    ├── layout-physics (physics)
+    ├── territories (spatial mapping)
+    ├── heat-render (activity viz)
+    └── topology-render (rendering)
+```
+
+### Data Flow
 ```
 Physics Engine (Rapier2D) - Source of Truth
     ↓
@@ -156,21 +162,16 @@ RTS Controller - User Input
 
 ## Development
 
-### Project Structure
+### Source Structure
 ```
-/src
-  /agents         - Agent logic and behaviors
-  /camera         - Camera controls
-  /controls       - RTS input handling
-  /physics        - Rapier2D physics engine
-  /renderer       - PixiJS visualization
-  /territories    - Filesystem mapping and leases
-  main.ts         - Application entry point
-
-/sandbox         - Safe testing environment
-/worktrees       - Git worktree experiments
-/.uncan          - Configuration
-/docs           - Documentation (needs update)
+src/
+├── agents/        - Agent control interfaces
+├── physics/       - Physics engine coordination
+├── renderer/      - Rendering pipeline management
+├── simulation/    - Core simulation loop and timing
+├── territories/   - Territory management and mapping
+├── ui/           - React-based UI components
+└── main.tsx      - Application entry point
 ```
 
 ### Configuration
@@ -188,14 +189,29 @@ The `/sandbox` directory provides a safe environment for agent testing without a
 - **Render Time**: ~3ms
 - **Territory Count**: Dynamic based on filesystem
 
+## Performance Targets
+- 60fps with 100+ agents
+- <16ms frame time
+- <100ms command response
+- <50MB memory footprint
+
 ## Contributing
+The Director worktree coordinates all other systems. When making changes:
+1. Consider impact on other worktrees
+2. Maintain 60fps performance target
+3. Preserve RTS control conventions
+4. Document integration points
 
-This is an experimental project exploring visual programming paradigms. The focus is on creating a living, breathing representation of code as a navigable universe.
+## Architecture Decisions
 
-## License
+### Why React for UI?
+- Component reusability
+- State management integration
+- Rich ecosystem
+- Developer familiarity
 
-[Project License Information]
-
----
-
-**Note**: Documentation in `/docs` is being updated to reflect the new physics engine and implementation changes. The next development phase will focus on aligning documentation with the current implementation.
+### Why Separate Worktrees?
+- Parallel development
+- Clear boundaries
+- Independent testing
+- Easier debugging
